@@ -1,7 +1,7 @@
 import gameController
 import pygame
 from threading import Thread
-import datetime
+
 
 # pygame setup
 pygame.init()

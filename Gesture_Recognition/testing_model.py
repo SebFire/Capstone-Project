@@ -6,10 +6,8 @@ from mediapipe.tasks.python import vision
 from mediapipe.tasks import python
 import joblib
 
-# Load trained Random Forest
-
+# Load trained model
 test_random_forest = joblib.load("gesture_random_forest.pkl")
-print("Loaded model!")
 
 
 # MediaPipe setup

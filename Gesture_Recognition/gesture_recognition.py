@@ -79,7 +79,6 @@ with HandLandmarker.create_from_options(options) as landmarker:
                     ])
 
                 frame_count += 1
-
                 # Record every 3 frames
                 if current_label != "None" and frame_count % 3 == 0:
                     data.append(landmark_vector)

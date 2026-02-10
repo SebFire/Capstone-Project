@@ -149,4 +149,4 @@ plt.show()
 
 # Save model
 joblib.dump(random_forest, "gesture_random_forest.pkl")
-print("Model saved as gesture_random_forest.pkl")
+print("Model saved")

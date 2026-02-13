@@ -9,9 +9,7 @@ import joblib
 # Load trained model
 test_random_forest = joblib.load("gesture_random_forest.pkl")
 
-
 # MediaPipe setup
-
 BaseOptions = python.BaseOptions
 HandLandmarker = vision.HandLandmarker
 HandLandmarkerOptions = vision.HandLandmarkerOptions

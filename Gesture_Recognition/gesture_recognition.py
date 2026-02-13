@@ -3,15 +3,9 @@ import time
 import numpy as np
 import pandas as pd
 import mediapipe as mp
+import os
 from mediapipe.tasks.python import vision
 from mediapipe.tasks import python
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.model_selection import train_test_split
-from sklearn.metrics import accuracy_score
-from sklearn.utils import shuffle
-import joblib
-from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
-import matplotlib.pyplot as plt
 
 
 # MediaPipe setup
@@ -116,36 +110,35 @@ with HandLandmarker.create_from_options(options) as landmarker:
 cap.release()
 cv2.destroyAllWindows()
 
+
+#save data
 X = np.array(data)
 y = np.array(labels)
 
-print(f"Collected samples: {len(X)}")
+print(f"New samples collected: {len(X)}")
 
-#save data into dataset 
-df = pd.DataFrame(X)
-df['label'] = y
-df.to_csv("gesture_dataset.csv", index=False)
-print("Dataset saved to gesture_dataset.csv")
+if len(X) == 0:
+    print("No new data recorded. Dataset unchanged.")
+    exit()
 
-#Random Forest 
-X, y = shuffle(X, y, random_state=42)
+new_df = pd.DataFrame(X)
+new_df['label'] = y
 
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+file_path = "gesture_dataset.csv"
 
-random_forest = RandomForestClassifier(n_estimators=100,random_state=42, n_jobs = -1, verbose=1, )
+if os.path.exists(file_path):
+    existing_df = pd.read_csv(file_path)
 
-random_forest.fit(X_train, y_train)
+    # Check feature consistency
+    if existing_df.shape[1] != new_df.shape[1]:
+        print("Feature mismatch detected. Dataset not appended.")
+    else:
+        combined_df = pd.concat([existing_df, new_df], ignore_index=True)
+        combined_df.to_csv(file_path, index=False)
 
-y_pred = random_forest.predict(X_test)
-print("Model Accuracy:", accuracy_score(y_test, y_pred))
-cm = confusion_matrix(y_test, y_pred, labels=random_forest.classes_)
+        print(f"Added {len(new_df)} samples.")
+        print(f"Total dataset size: {len(combined_df)}")
 
-disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=random_forest.classes_)
-disp.plot(xticks_rotation=45)
-
-plt.title("Gesture Recognition Confusion Matrix")
-plt.show()
-
-# Save model
-joblib.dump(random_forest, "gesture_random_forest.pkl")
-print("Model saved")
+else:
+    new_df.to_csv(file_path, index=False)
+    print("New dataset created.")

@@ -10,21 +10,21 @@ gp = vg.VX360Gamepad()
 ## Directional Pad Inputs
 # Left d-pad input
 def dpadL(gp, ge):
-    if ge=='Victory':
+    if ge=='Open_Palm':
         gp.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_DPAD_LEFT)
     else:
         gp.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_DPAD_LEFT)
     gp.update()
 # Up d-pad input
 def dpadU(gp, ge):
-    if ge=='Pointing_Up':
+    if ge=='Point_Up':
         gp.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_DPAD_UP)
     else:
         gp.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_DPAD_UP)
     gp.update()
 # Down d-pad input
 def dpadD(gp, ge):
-    if ge=='Open_Palm':
+    if ge=='Point_Down':
         gp.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_DPAD_DOWN)
     else:
         gp.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_DPAD_DOWN)
@@ -69,14 +69,14 @@ def faceY(gp):
 
 # Start Button
 def start(gp, ge):
-    if ge=='ILoveYou':
+    if ge=='Victory':
         gp.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_START)
     else:
         gp.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_START)
     gp.update()
 # Select Button
 def select(gp, ge):
-    if ge=='Open_Palm':
+    if ge=='ILoveYou':
         gp.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_BACK)
     else:
         gp.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_BACK)

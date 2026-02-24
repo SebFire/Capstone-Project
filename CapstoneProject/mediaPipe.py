@@ -18,15 +18,17 @@ g= gameController
 # c=pygame.joystick.Joystick(0)
 
 BaseOptions = mp.tasks.BaseOptions
-GestureRecognizer = mp.tasks.vision.GestureRecognizer
-GestureRecognizerOptions = mp.tasks.vision.GestureRecognizerOptions
-GestureRecognizerResult = mp.tasks.vision.GestureRecognizerResult
+GestureRecognizer = mp.tasks.vision.HandLandmarker
+GestureRecognizerOptions = mp.tasks.vision.HandLandmarkerOptions
+GestureRecognizerResult = mp.tasks.vision.HandLandmarkerResult
 VisionRunningMode = mp.tasks.vision.RunningMode
 
 
 
 # Takes the outputs from mediaPipe and turns it into controller inputs
 def cOut(result=GestureRecognizerResult, output_image=mp.Image, timestamp_ms=int):
+    
+    print(result)
     gest=result.gestures
     
     if gest != []:
@@ -44,7 +46,7 @@ def cOut(result=GestureRecognizerResult, output_image=mp.Image, timestamp_ms=int
         # Thread(target=g.faceX(g.gp, gest))
         # Thread(target=g.faceY(g.gp, gest))
         Thread(target=g.start(g.gp, gest))
-        # Thread(target=g.select(g.gp, gest))
+        Thread(target=g.select(g.gp, gest))
         # Thread(target=g.rShoulder(g.gp, gest))
         # Thread(target=g.lShoulder(g.gp, gest))
         # Thread(target=g.rThumb(g.gp, gest))
@@ -55,17 +57,39 @@ def cOut(result=GestureRecognizerResult, output_image=mp.Image, timestamp_ms=int
 
 # Sets the options of the recognition model
 options = GestureRecognizerOptions(
-    base_options=BaseOptions(model_asset_path='C:/Users/Sebastian/Documents/Visual Studio Code/CapstoneProject/gesture_recognizer.task'), # Replace with your file path
+    base_options=BaseOptions(model_asset_path='hand_landmarker.task'),
     running_mode=VisionRunningMode.LIVE_STREAM,
-    num_hands=2,
+    num_hands=1,
     result_callback=cOut)
 
 # Takes the current frame and initial time map the image and have the model recognize the gesture
 def gestureRec(frame, t0):
     frame_timestamp_ms = int((time.perf_counter()*1000)-t0)
     mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=frame)
-    recognizer.recognize_async(mp_image, frame_timestamp_ms)
-    
+    recognizer.detect_async(mp_image, frame_timestamp_ms)
+
+
+if __name__ == "__main__":
+    with GestureRecognizer.create_from_options(options) as recognizer:
+        t0= time.perf_counter()*1000
+        while True:
+            # for event in pygame.event.get():
+            #     if event.type == pygame.QUIT:
+            #         pygame.quit()
+            ret, frame = cap.read()
+            if not ret:
+                break
+            cv2.imshow("cam", frame)
+            if cv2.waitKey(1) & keyboard.is_pressed("esc"):
+                break
+            gestureRec(frame, t0)
+            # display()
+        cap.release()
+        cv2.destroyAllWindows()
+
+
+
+
 # def display():
 #     global dt
 #     screen.fill("black")    
@@ -98,21 +122,3 @@ def gestureRec(frame, t0):
 #     # limits FPS to 60
 #     # dt is delta time in seconds since last frame, used for framerate independent physics.
 #     dt = clock.tick(60) / 1000
-
-if __name__ == "__main__":
-    with GestureRecognizer.create_from_options(options) as recognizer:
-        t0= time.perf_counter()*1000
-        while True:
-            # for event in pygame.event.get():
-            #     if event.type == pygame.QUIT:
-            #         pygame.quit()
-            ret, frame = cap.read()
-            if not ret:
-                break
-            cv2.imshow("cam", frame)
-            if cv2.waitKey(1) & keyboard.is_pressed("esc"):
-                break
-            gestureRec(frame, t0)
-            # display()
-        cap.release()
-        cv2.destroyAllWindows()

@@ -20,6 +20,7 @@ HAND_CONNECTIONS = [
     (0,17)
 ]
 
+frame_count = 0
 # Webcam
 cap = cv2.VideoCapture(0)
 
@@ -54,19 +55,21 @@ while cap.isOpened():
                     y - wrist[1],
                     0  # YOLO has no Z coordinate
                 ])
-
-            
             if len(landmark_vector) == EXPECTED_FEATURES:
-
-                prediction = test_random_forest.predict([landmark_vector])[0]
-                prob = test_random_forest.predict_proba([landmark_vector])[0]
-                confidence = max(prob)
-
-                if confidence >= 0.3:
-                    fprediction = prediction
-                else:
-                    fprediction = "none"
-
+                #predict every 4 frames
+                if frame_count % 4 == 0:
+                
+                    prediction = test_random_forest.predict([landmark_vector])[0]
+                
+                    #get precentages for predcition
+                    prob = test_random_forest.predict_proba([landmark_vector])[0]
+                    confidence = max(prob)
+                    print(prob)
+                    if confidence >= 0.3:
+                        fprediction = prediction
+                    else:
+                        fprediction = "none"
+            frame_count += 1
             # Draw landmarks
             for x, y in keypoints:
                 cv2.circle(frame, (int(x), int(y)), 5, (0,255,0), -1)

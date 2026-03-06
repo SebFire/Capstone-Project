@@ -1,21 +1,15 @@
 import cv2
-import time
 import numpy as np
-import mediapipe as mp
-from mediapipe.tasks.python import vision
-from mediapipe.tasks import python
 import joblib
+from ultralytics import YOLO
 
-# Load trained model
+# Load trained Random Forest model
 test_random_forest = joblib.load("gesture_random_forest.pkl")
 
-# MediaPipe setup
-BaseOptions = python.BaseOptions
-HandLandmarker = vision.HandLandmarker
-HandLandmarkerOptions = vision.HandLandmarkerOptions
-VisionRunningMode = vision.RunningMode
+# Load YOLO
+model = YOLO("best.pt")
 
-latest_result = None
+EXPECTED_FEATURES = 63  # 21 keypoints × (x,y,z)
 
 HAND_CONNECTIONS = [
     (0,1),(1,2),(2,3),(3,4),
@@ -26,67 +20,72 @@ HAND_CONNECTIONS = [
     (0,17)
 ]
 
-def print_result(result, output_image, timestamp_ms):
-    global latest_result
-    latest_result = result
-
-options = HandLandmarkerOptions(
-    base_options=BaseOptions(model_asset_path='hand_landmarker.task'),
-    running_mode=VisionRunningMode.LIVE_STREAM,
-    num_hands=1,
-    result_callback=print_result
-)
-
-
+# Webcam
 cap = cv2.VideoCapture(0)
 
-with HandLandmarker.create_from_options(options) as landmarker:
-    while cap.isOpened():
-        success, frame = cap.read()
-        if not success:
-            break
+while cap.isOpened():
 
-        rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-        mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
-        timestamp_ms = int(time.time() * 1000)
-        landmarker.detect_async(mp_image, timestamp_ms)
+    success, frame = cap.read()
+    if not success:
+        break
 
-        if latest_result and latest_result.hand_landmarks:
-            h, w, _ = frame.shape
+    # Run YOLO pose detection
+    results = model(frame, verbose=False)
 
-            for hand_landmarks in latest_result.hand_landmarks:
-                landmark_vector = []
+    prediction = "None"
+    fprediction = "None"
 
-                #normalize
-                wrist = hand_landmarks[0]
-                for lm in hand_landmarks:
-                    landmark_vector.extend([
-                        lm.x - wrist.x,
-                        lm.y - wrist.y,
-                        lm.z - wrist.z
-                    ])
+    if results[0].keypoints is not None:
+
+        keypoints = results[0].keypoints.xy
+
+        if len(keypoints) > 0:
+
+            # Use first detected hand
+            keypoints = keypoints[0].cpu().numpy()
+
+            landmark_vector = []
+
+            # Normalize relative to wrist
+            wrist = keypoints[0]
+            for x, y in keypoints:
+                landmark_vector.extend([
+                    x - wrist[0],
+                    y - wrist[1],
+                    0  # YOLO has no Z coordinate
+                ])
+
+            
+            if len(landmark_vector) == EXPECTED_FEATURES:
 
                 prediction = test_random_forest.predict([landmark_vector])[0]
+                prob = test_random_forest.predict_proba([landmark_vector])[0]
+                confidence = max(prob)
 
-                for lm in hand_landmarks:
-                    x_px = int(lm.x * w)
-                    y_px = int(lm.y * h)
-                    cv2.circle(frame, (x_px, y_px), 5, (0,255,0), -1)
+                if confidence >= 0.3:
+                    fprediction = prediction
+                else:
+                    fprediction = "none"
 
-                for start_idx, end_idx in HAND_CONNECTIONS:
-                    cv2.line(frame,
-                             (int(hand_landmarks[start_idx].x * w), int(hand_landmarks[start_idx].y * h)),
-                             (int(hand_landmarks[end_idx].x * w), int(hand_landmarks[end_idx].y * h)),
-                             (255,0,0), 2)
+            # Draw landmarks
+            for x, y in keypoints:
+                cv2.circle(frame, (int(x), int(y)), 5, (0,255,0), -1)
 
-                
-                cv2.putText(frame,f"Prediction: {prediction}",(0, 50),cv2.FONT_HERSHEY_SIMPLEX,1,(0,255,0),1, cv2.LINE_AA)
+            # Draw skeleton
+            for s, e in HAND_CONNECTIONS:
+                cv2.line(frame,
+                    (int(keypoints[s][0]), int(keypoints[s][1])),
+                    (int(keypoints[e][0]), int(keypoints[e][1])),
+                    (255,0,0), 2)
 
-        cv2.imshow("Gesture Test", frame)
+    # Display prediction
+    cv2.putText(frame,f"Prediction: {fprediction}",(10,50),cv2.FONT_HERSHEY_SIMPLEX,1,(0,0,0),2,cv2.LINE_AA)
 
-        key = cv2.waitKey(1) & 0xFF
-        if key == 27:  # ESC to exit
-            break
+    cv2.imshow("Gesture Test", frame)
+
+    key = cv2.waitKey(1) & 0xFF
+    if key == 27:  # ESC
+        break
 
 cap.release()
 cv2.destroyAllWindows()

@@ -2,18 +2,11 @@ import cv2
 import time
 import numpy as np
 import pandas as pd
-import mediapipe as mp
 import os
-from mediapipe.tasks.python import vision
-from mediapipe.tasks import python
+from ultralytics import YOLO
 
-# MediaPipe setup
-BaseOptions = python.BaseOptions
-HandLandmarker = vision.HandLandmarker
-HandLandmarkerOptions = vision.HandLandmarkerOptions
-VisionRunningMode = vision.RunningMode
+model = YOLO("best.pt")
 
-latest_result = None
 data = []
 labels = []
 
@@ -31,93 +24,79 @@ HAND_CONNECTIONS = [
     (0,17)
 ]
 
-def print_result(result, output_image, timestamp_ms):
-    global latest_result
-    latest_result = result
-
-options = HandLandmarkerOptions(
-    base_options=BaseOptions(model_asset_path='hand_landmarker.task'),
-    running_mode=VisionRunningMode.LIVE_STREAM,
-    num_hands=1,
-    result_callback=print_result
-)
-
-#recording set up
+# Webcam
 cap = cv2.VideoCapture(0)
 
-with HandLandmarker.create_from_options(options) as landmarker:
-    while cap.isOpened():
-        success, frame = cap.read()
-        if not success:
-            break
+while cap.isOpened():
 
-        rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-        mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
+    success, frame = cap.read()
+    if not success:
+        break
 
-        timestamp_ms = int(time.time() * 1000)
-        landmarker.detect_async(mp_image, timestamp_ms)
+    #calls on the model 
+    results = model(frame, verbose=True)
 
-        if latest_result and latest_result.hand_landmarks:
-            h, w, _ = frame.shape
+    if results[0].keypoints is not None:
 
-            for hand_landmarks in latest_result.hand_landmarks:
-                landmark_vector = []
+        keypoints = results[0].keypoints.xy
 
-                # Normalize relative to wrist
-                wrist = hand_landmarks[0]
-                for lm in hand_landmarks:
-                    landmark_vector.extend([
-                        lm.x - wrist.x,
-                        lm.y - wrist.y,
-                        lm.z - wrist.z
-                    ])
+        if len(keypoints) > 0:
 
-                # SAFETY CHECK: ensure 63 features
-                if len(landmark_vector) != EXPECTED_FEATURES:
-                    continue
+            keypoints = keypoints[0].cpu().numpy()
+
+            landmark_vector = []
+
+            wrist = keypoints[0]
+
+            for x, y in keypoints:
+
+                landmark_vector.extend([
+                    x - wrist[0],
+                    y - wrist[1],
+                    0 
+                ])
+
+            if len(landmark_vector) == EXPECTED_FEATURES:
 
                 frame_count += 1
 
-                # Record every 4 frames
                 if current_label != "None" and frame_count % 4 == 0:
                     data.append(landmark_vector)
                     labels.append(current_label)
 
-                # Draw landmarks
-                for lm in hand_landmarks:
-                    x_px = int(lm.x * w)
-                    y_px = int(lm.y * h)
-                    cv2.circle(frame, (x_px, y_px), 5, (0,255,0), -1)
+            # Draw landmarks
+            for x, y in keypoints:
+                cv2.circle(frame, (int(x), int(y)), 5, (0,255,0), -1)
 
-                for s, e in HAND_CONNECTIONS:
-                    cv2.line(frame,
-                        (int(hand_landmarks[s].x*w), int(hand_landmarks[s].y*h)),
-                        (int(hand_landmarks[e].x*w), int(hand_landmarks[e].y*h)),
-                        (255,0,0), 2)
+            # Draw hand skeleton
+            for s, e in HAND_CONNECTIONS:
+                cv2.line(frame,
+                    (int(keypoints[s][0]), int(keypoints[s][1])),
+                    (int(keypoints[e][0]), int(keypoints[e][1])),
+                    (255,0,0), 2)
 
-        # Display label
-        cv2.putText(frame, f"Recording: {current_label}", (10,40),
-                    cv2.FONT_HERSHEY_SIMPLEX, 1, (255,0,0), 2)
+    #Recording label
+    cv2.putText(frame, f"Recording: {current_label}", (10,40), cv2.FONT_HERSHEY_SIMPLEX, 1, (255,0,0), 2)
 
-        cv2.imshow("Hand Gesture Recorder", frame)
+    cv2.imshow("Hand Gesture Recorder", frame)
 
-        key = cv2.waitKey(1) & 0xFF
-        if key == ord('a'): current_label = "Open_Palm"
-        elif key == ord('b'): current_label = "Closed_Fist"
-        elif key == ord('c'): current_label = "Thumb_Up"
-        elif key == ord('d'): current_label = "Thumb_Down"
-        elif key == ord('e'): current_label = "Victory"
-        elif key == ord('f'): current_label = "ILoveYou"
-        elif key == ord('g'): current_label = "Point_Up"
-        elif key == ord('h'): current_label = "Point_Down"
-        elif key == ord('n'): current_label = "None"
-        elif key == 27: break
+    key = cv2.waitKey(1) & 0xFF
+
+    if key == ord('a'): current_label = "Open_Palm"
+    elif key == ord('b'): current_label = "Closed_Fist"
+    elif key == ord('c'): current_label = "Thumb_Up"
+    elif key == ord('d'): current_label = "Thumb_Down"
+    elif key == ord('e'): current_label = "Victory"
+    elif key == ord('f'): current_label = "ILoveYou"
+    elif key == ord('g'): current_label = "Point_Up"
+    elif key == ord('h'): current_label = "Point_Down"
+    elif key == ord('n'): current_label = "None"
+    elif key == 27: break
 
 cap.release()
 cv2.destroyAllWindows()
 
-# save data
-
+# Save data
 X = np.array(data)
 y = np.array(labels)
 
@@ -127,26 +106,29 @@ if len(X) == 0:
     print("No new data recorded.")
     exit()
 
-# Create feature names so pandas never reorders columns
+# keeps column order
 feature_names = [f"f{i}" for i in range(EXPECTED_FEATURES)]
 
 new_df = pd.DataFrame(X, columns=feature_names)
-new_df["label"] = y  # label ALWAYS last
+new_df["label"] = y
 
 file_path = "gesture_dataset.csv"
 
 if os.path.exists(file_path):
+
     existing_df = pd.read_csv(file_path)
 
-    # Force column order to match new data
     existing_df = existing_df.reindex(columns=new_df.columns)
 
     combined_df = pd.concat([existing_df, new_df], ignore_index=True)
+
     combined_df.to_csv(file_path, index=False)
 
     print(f"Added {len(new_df)} samples.")
     print(f"Total dataset size: {len(combined_df)}")
 
 else:
+
     new_df.to_csv(file_path, index=False)
+
     print("New dataset created.")

@@ -54,6 +54,8 @@ with HandLandmarker.create_from_options(options) as landmarker:
         if latest_result and latest_result.hand_landmarks:
             h, w, _ = frame.shape
 
+            frame_count = 0
+
             for hand_landmarks in latest_result.hand_landmarks:
                 landmark_vector = []
 
@@ -65,8 +67,21 @@ with HandLandmarker.create_from_options(options) as landmarker:
                         lm.y - wrist.y,
                         lm.z - wrist.z
                     ])
-
-                prediction = test_random_forest.predict([landmark_vector])[0]
+                if frame_count % 4 == 0:
+                
+                    prediction = test_random_forest.predict([landmark_vector])[0]
+                
+                    #get precentages for predcition
+                    prob = test_random_forest.predict_proba([landmark_vector])[0]
+                    confidence = max(prob)
+                    print(prob)
+                    if confidence >= 0.5:
+                        fprediction = prediction
+                    else:
+                        fprediction = "none"
+                print(fprediction)
+                frame_count += 1
+    
 
                 for lm in hand_landmarks:
                     x_px = int(lm.x * w)
@@ -80,7 +95,7 @@ with HandLandmarker.create_from_options(options) as landmarker:
                              (255,0,0), 2)
 
                 
-                cv2.putText(frame,f"Prediction: {prediction}",(0, 50),cv2.FONT_HERSHEY_SIMPLEX,1,(0,255,0),1, cv2.LINE_AA)
+                cv2.putText(frame,f"Prediction: {fprediction}",(0, 50),cv2.FONT_HERSHEY_SIMPLEX,1,(0,255,0),1, cv2.LINE_AA)
 
         cv2.imshow("Gesture Test", frame)
 

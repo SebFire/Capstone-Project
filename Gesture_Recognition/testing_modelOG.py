@@ -39,7 +39,7 @@ options = HandLandmarkerOptions(
 
 
 cap = cv2.VideoCapture(0)
-
+frame_count = 0
 with HandLandmarker.create_from_options(options) as landmarker:
     while cap.isOpened():
         success, frame = cap.read()
@@ -54,8 +54,6 @@ with HandLandmarker.create_from_options(options) as landmarker:
         if latest_result and latest_result.hand_landmarks:
             h, w, _ = frame.shape
 
-            frame_count = 0
-
             for hand_landmarks in latest_result.hand_landmarks:
                 landmark_vector = []
 
@@ -67,7 +65,7 @@ with HandLandmarker.create_from_options(options) as landmarker:
                         lm.y - wrist.y,
                         lm.z - wrist.z
                     ])
-                if frame_count % 4 == 0:
+                if frame_count % 10 == 0:
                 
                     prediction = test_random_forest.predict([landmark_vector])[0]
                 

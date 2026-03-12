@@ -1,124 +1,65 @@
-from pathlib import Path
+import os
+import cv2
 import mediapipe as mp
 
-# Change if needed
-DATASET_ROOT = Path("data/fingers")   # scans all subfolders
-MODEL_PATH = Path("keypointsTrainer/models/hand_landmarker.task")
+DATA_DIR = "CapstoneProject/data/custom_gestures"
+IMAGE_EXTS = {".jpg", ".jpeg", ".png"}
 
-# Image extensions to process
-IMG_EXTS = {".jpg", ".jpeg", ".png"}
+mp_hands = mp.solutions.hands
+hands = mp_hands.Hands(
+    static_image_mode=True,
+    max_num_hands=1,
+    min_detection_confidence=0.5
+)
 
-BaseOptions = mp.tasks.BaseOptions
-HandLandmarker = mp.tasks.vision.HandLandmarker
-HandLandmarkerOptions = mp.tasks.vision.HandLandmarkerOptions
-VisionRunningMode = mp.tasks.vision.RunningMode
+total_images = 0
+saved_txt = 0
+no_hand = 0
 
+for gesture_name in os.listdir(DATA_DIR):
+    gesture_path = os.path.join(DATA_DIR, gesture_name)
 
-def clamp(v):
-    return max(0.0, min(1.0, v))
+    if not os.path.isdir(gesture_path):
+        continue
 
+    print(f"\nProcessing folder: {gesture_name}")
 
-def extract_one_image(landmarker: HandLandmarker, img_path: Path) -> bool:
-    """
-    Writes img_path.with_suffix('.txt') in format:
-    0 x_center y_center x_width y_width x0 y0 v0 x1 y1 v1 ... x20 y20 v20
+    for filename in os.listdir(gesture_path):
+        file_path = os.path.join(gesture_path, filename)
+        name, ext = os.path.splitext(filename)
 
-    Returns True if saved, False if no hand detected.
-    """
-    out_path = img_path.with_suffix(".txt")
+        if ext.lower() not in IMAGE_EXTS:
+            continue
 
-    image = mp.Image.create_from_file(str(img_path))
-    result = landmarker.detect(image)
+        total_images += 1
 
-    if not result.hand_landmarks:
-        return False
+        image = cv2.imread(file_path)
+        if image is None:
+            print(f"Could not read: {file_path}")
+            continue
 
-    landmarks = result.hand_landmarks[0]
+        rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+        results = hands.process(rgb)
 
-    xs = [lm.x for lm in landmarks]
-    ys = [lm.y for lm in landmarks]
+        txt_path = os.path.join(gesture_path, f"{name}.txt")
 
-    min_x, max_x = min(xs), max(xs)
-    min_y, max_y = min(ys), max(ys)
+        if results.multi_hand_landmarks:
+            hand_landmarks = results.multi_hand_landmarks[0]
 
-    x_center = clamp((min_x + max_x) / 2)
-    y_center = clamp((min_y + max_y) / 2)
+            with open(txt_path, "w") as f:
+                for lm in hand_landmarks.landmark:
+                    f.write(f"{lm.x:.6f} {lm.y:.6f} {lm.z:.6f}\n")
 
-    x_width = clamp((max_x - min_x + 0.05) * 1.1)
-    y_width = clamp((max_y - min_y + 0.05) * 1.1)
+            saved_txt += 1
+            print(f"Saved: {txt_path}")
+        else:
+            open(txt_path, "w").close()
+            no_hand += 1
+            print(f"No hand found: {file_path}")
 
-    values = [0, x_center, y_center, x_width, y_width]
+hands.close()
 
-    for lm in landmarks:
-        values.extend([lm.x, lm.y, 2])   # 2 = visible
-
-    with open(out_path, "w") as f:
-        f.write(" ".join(str(v) for v in values))
-
-    return True
-
-
-def main():
-    if not MODEL_PATH.exists():
-        raise FileNotFoundError(
-            f"Model not found: {MODEL_PATH}\n"
-            "Put hand_landmarker.task in keypointsTrainer/models/"
-        )
-
-    if not DATASET_ROOT.exists():
-        raise FileNotFoundError(f"Dataset root not found: {DATASET_ROOT}")
-
-    options = HandLandmarkerOptions(
-        base_options=BaseOptions(model_asset_path=str(MODEL_PATH)),
-        running_mode=VisionRunningMode.IMAGE,
-        num_hands=1,
-    )
-
-    total_imgs = 0
-    saved = 0
-    no_hand = 0
-    skipped = 0
-
-    img_paths = []
-    for p in DATASET_ROOT.rglob("*"):
-        if p.is_file() and p.suffix.lower() in IMG_EXTS:
-            if "__MACOSX" in p.parts:
-                continue
-            img_paths.append(p)
-
-    img_paths.sort()
-
-    with HandLandmarker.create_from_options(options) as landmarker:
-        for img_path in img_paths:
-            total_imgs += 1
-            out_path = img_path.with_suffix(".txt")
-
-            # skip if txt already exists and has content
-            if out_path.exists() and out_path.stat().st_size > 0:
-                skipped += 1
-                continue
-
-            try:
-                ok = extract_one_image(landmarker, img_path)
-                if ok:
-                    saved += 1
-                else:
-                    no_hand += 1
-            except Exception as e:
-                print(f"Error on {img_path}: {e}")
-
-            if total_imgs % 200 == 0:
-                print(
-                    f"Processed {total_imgs} | saved {saved} | "
-                    f"skipped {skipped} | no-hand {no_hand}"
-                )
-
-    print("\nDone.")
-    print(f"Total images:  {total_imgs}")
-    print(f"Saved txt:     {saved}")
-    print(f"Skipped txt:   {skipped}")
-    print(f"No hand found: {no_hand}")
-
-
-if __name__ == "__main__":
-    main()
+print("\nDone.")
+print(f"Total images:  {total_images}")
+print(f"Saved txt:     {saved_txt}")
+print(f"No hand found: {no_hand}")

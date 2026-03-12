@@ -36,7 +36,7 @@ param_grid = {
 
 random_forest = RandomForestClassifier(random_state = 42)
 
-grid_search = GridSearchCV(random_forest, param_grid, cv = 10, scoring = 'accuracy', n_jobs=-1, verbose = 2)
+grid_search = GridSearchCV(random_forest, param_grid, cv = 10, scoring = 'accuracy', n_jobs=-1, verbose =2)
 grid_search.fit(x_train, y_train)
 
 params = grid_search.best_params_

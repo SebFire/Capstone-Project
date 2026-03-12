@@ -10,6 +10,7 @@ import gameController
 
 g= gameController
 
+
 # Load trained model
 test_random_forest = joblib.load("gesture_random_forest.pkl")
 
@@ -41,35 +42,35 @@ options = HandLandmarkerOptions(
     result_callback=print_result
 )
 
+
 cap = cv2.VideoCapture(0)
 
-def c(gest):
+def controller(gest):
     Thread(target=g.dpadL(g.gp, gest))
     Thread(target=g.dpadU(g.gp, gest))
     Thread(target=g.dpadD(g.gp, gest))
     Thread(target=g.dpadR(g.gp, gest))
     Thread(target=g.faceA(g.gp, gest))
     Thread(target=g.faceB(g.gp, gest))
-    # Thread(target=g.faceX(g.gp, gest))
-    # Thread(target=g.faceY(g.gp, gest))
-    Thread(target=g.start(g.gp, gest))
-    Thread(target=g.select(g.gp, gest))
+    Thread(target=g.faceX(g.gp, gest))
+    Thread(target=g.faceY(g.gp, gest))
+    # Thread(target=g.start(g.gp, gest))
+    # Thread(target=g.select(g.gp, gest))
     # Thread(target=g.rShoulder(g.gp, gest))
     # Thread(target=g.lShoulder(g.gp, gest))
     # Thread(target=g.rThumb(g.gp, gest))
     # Thread(target=g.lThumb(g.gp, gest))
 
-
 with HandLandmarker.create_from_options(options) as landmarker:
-    t0= time.perf_counter()*1000
+    frame_count=0
     while cap.isOpened():
         success, frame = cap.read()
         if not success:
             break
-
+    
         rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
-        timestamp_ms = int((time.perf_counter() * 1000)-t0)
+        timestamp_ms = int(time.time() * 1000)
         landmarker.detect_async(mp_image, timestamp_ms)
 
         if latest_result and latest_result.hand_landmarks:
@@ -87,7 +88,20 @@ with HandLandmarker.create_from_options(options) as landmarker:
                         lm.z - wrist.z
                     ])
 
-                prediction = test_random_forest.predict([landmark_vector])[0]
+                if frame_count % 10 == 0:
+                
+                    prediction = test_random_forest.predict([landmark_vector])[0]
+                
+                    #get precentages for predcition
+                    prob = test_random_forest.predict_proba([landmark_vector])[0]
+                    confidence = max(prob)
+                    print(prob)
+                    if confidence >= 0.5:
+                        fprediction = prediction
+                    else:
+                        fprediction = "none"
+                print(fprediction)
+                frame_count += 1
 
                 for lm in hand_landmarks:
                     x_px = int(lm.x * w)
@@ -100,12 +114,12 @@ with HandLandmarker.create_from_options(options) as landmarker:
                              (int(hand_landmarks[end_idx].x * w), int(hand_landmarks[end_idx].y * h)),
                              (255,0,0), 2)
 
-                c(prediction)
+                controller(fprediction)
                 
-                cv2.putText(frame,f"Prediction: {prediction}",(0, 50),cv2.FONT_HERSHEY_SIMPLEX,1,(0,0,0),1, cv2.LINE_AA)
+                cv2.putText(frame,f"Prediction: {fprediction}",(0, 50),cv2.FONT_HERSHEY_SIMPLEX,1,(0,255,0),1, cv2.LINE_AA)
         else:
-            g.clear()        
-        
+            g.clear()
+
         cv2.imshow("Gesture Test", frame)
 
         key = cv2.waitKey(1) & 0xFF

@@ -53,15 +53,15 @@ def faceB(gp, ge):
         gp.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_B)
     gp.update()
 # X Button
-def faceX(gp):
-    if keyboard.is_pressed("a"):
+def faceX(gp, ge):
+    if ge == "Victory":
         gp.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_X)
     else:
         gp.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_X)
     gp.update()
 # Y Button
-def faceY(gp):
-    if keyboard.is_pressed("s"):
+def faceY(gp, ge):
+    if ge == "ILoveYou":
         gp.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_Y)
     else:
         gp.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_Y)
@@ -69,14 +69,14 @@ def faceY(gp):
 
 # Start Button
 def start(gp, ge):
-    if ge=='Victory':
+    if ge=='s':
         gp.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_START)
     else:
         gp.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_START)
     gp.update()
 # Select Button
 def select(gp, ge):
-    if ge=='ILoveYou':
+    if ge=='t':
         gp.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_BACK)
     else:
         gp.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_BACK)

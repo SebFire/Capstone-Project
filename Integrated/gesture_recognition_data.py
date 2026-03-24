@@ -25,7 +25,7 @@ HAND_CONNECTIONS = [
 ]
 
 # Webcam
-cap = cv2.VideoCapture(0)
+cap = cv2.VideoCapture(1)
 
 while cap.isOpened():
 

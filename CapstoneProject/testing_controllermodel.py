@@ -1,14 +1,20 @@
 import cv2
 import time
 import numpy as np
+import sys
 import mediapipe as mp
 from mediapipe.tasks.python import vision
 from mediapipe.tasks import python
 import joblib
 from threading import Thread
 import gameController
-
-g= gameController
+from PyQt5.QtWidgets import (
+    QApplication, QLabel, QPushButton,
+    QVBoxLayout, QWidget, QComboBox
+)
+from PyQt5.QtGui import QImage, QPixmap
+from PyQt5.QtCore import QTimer, Qt
+from PyQt5.QtWidgets import QGridLayout
 
 
 # Load trained model
@@ -42,36 +48,152 @@ options = HandLandmarkerOptions(
     result_callback=print_result
 )
 
+def inputs(gc, gest):
+    Thread(target=gc.dpadL(gest))
+    Thread(target=gc.dpadU(gest))
+    Thread(target=gc.dpadD(gest))
+    Thread(target=gc.dpadR(gest))
+    Thread(target=gc.faceA(gest))
+    Thread(target=gc.faceB(gest))
+    Thread(target=gc.faceX(gest))
+    Thread(target=gc.faceY(gest))
+    # Thread(target=gc.start(gest))
+    # Thread(target=gc.select(gest))
+    # Thread(target=gc.rShoulder(gest))
+    # Thread(target=gc.lShoulder(gest))
+    # Thread(target=gc.rThumb())
+    # Thread(target=gc.lThumb(gest))
 
-cap = cv2.VideoCapture(0)
 
-def controller(gest):
-    Thread(target=g.dpadL(g.gp, gest))
-    Thread(target=g.dpadU(g.gp, gest))
-    Thread(target=g.dpadD(g.gp, gest))
-    Thread(target=g.dpadR(g.gp, gest))
-    Thread(target=g.faceA(g.gp, gest))
-    Thread(target=g.faceB(g.gp, gest))
-    Thread(target=g.faceX(g.gp, gest))
-    Thread(target=g.faceY(g.gp, gest))
-    # Thread(target=g.start(g.gp, gest))
-    # Thread(target=g.select(g.gp, gest))
-    # Thread(target=g.rShoulder(g.gp, gest))
-    # Thread(target=g.lShoulder(g.gp, gest))
-    # Thread(target=g.rThumb(g.gp, gest))
-    # Thread(target=g.lThumb(g.gp, gest))
+class App(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Gesture Controller")
 
-with HandLandmarker.create_from_options(options) as landmarker:
-    frame_count=0
-    while cap.isOpened():
-        success, frame = cap.read()
-        if not success:
-            break
-    
+        # OpenCV + MediaPipe
+        self.cap = cv2.VideoCapture(0)
+        
+        width = self.cap.get(cv2.CAP_PROP_FRAME_WIDTH)
+        height = self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
+        self.aspect_ratio = width / height
+        min_width = 600
+        min_height = int(min_width / self.aspect_ratio)
+        self.setMinimumSize(min_width, min_height)
+        
+        self.landmarker = HandLandmarker.create_from_options(options)
+        self.gc = gameController.Controller()
+        self.frame_count = 0
+
+        # Video display
+        self.video_label = QLabel(self)
+        self.video_label.setScaledContents(True)
+
+        # Menu button
+        self.menu_btn = QPushButton("☰", self)
+        self.menu_btn.setFixedSize(50, 50)
+        self.menu_btn.clicked.connect(self.show_menu)
+        self.menu_btn.setStyleSheet("""
+            QPushButton {
+                background-color: rgba(0,0,0,150);
+                color: white;
+                font-size: 20px;
+                border-radius: 10px;
+            }
+        """)
+
+        # Overlay menu (GRID)
+        self.menu = QWidget(self)
+        self.menu.setStyleSheet("background-color: rgba(0,0,0,200);")
+        self.menu.hide()
+
+        grid = QGridLayout()
+        self.dropdowns = []
+
+        def create_cell(name, color, i):
+            cell = QWidget()
+            cell.setStyleSheet(f"background-color: {color}; border-radius: 10px;")
+
+            layout = QVBoxLayout()
+            label = QLabel(name)
+            label.setStyleSheet("font-size: 20px;")
+            dropdown = QComboBox()
+            dropdown.addItems(["Open_Palm", "Point_Up", "Point_Down", "Closed_Fist", "Thumb_Up", "Thumb_Down", "Victory", "ILoveYou"])
+            dropdown.setStyleSheet("font-size: 20px;")
+            dropdown.setCurrentIndex(i)
+            
+            layout.addWidget(label)
+            layout.addWidget(dropdown)
+            cell.setLayout(layout)
+
+            return cell, dropdown
+
+        colors = ["#FF6B6B", "#6BCB77", "#4D96FF", "#FFD93D", "#845EC2", "#FF9671", "#3B36C1", "#A1107B"]
+        self.gestures = ["dpadL", "dpadU", "dpadD", "dpadR", "A", "B", "X", "Y"]
+
+        index = 0
+        for r in range(2):
+            for c in range(4):
+                cell, dd = create_cell(self.gestures[index], colors[index], index)
+                grid.addWidget(cell, r, c)
+                self.dropdowns.append(dd)
+                index += 1
+
+        close_btn = QPushButton("Close Config Menu")
+        close_btn.clicked.connect(self.menu.hide)
+        close_btn.setStyleSheet("""
+            QPushButton {
+                background-color: rgba(255,255,255,255);
+                color: black;
+                font-size: 30px;
+                border-radius: 10px;
+            }
+        """)
+        grid.addWidget(close_btn, 2, 0, 1, 4)
+        grid.setContentsMargins(50, 50, 50, 50)
+
+        self.menu.setLayout(grid)
+
+        # Timer loop
+        self.timer = QTimer()
+        self.timer.timeout.connect(self.update_frame)
+        self.timer.start(30)
+
+    def resizeEvent(self, event):
+
+        w = max(event.size().width(), self.minimumWidth())
+        h = int(w / self.aspect_ratio)
+
+        if h < self.minimumHeight():
+            h = self.minimumHeight()
+            w = int(h * self.aspect_ratio)
+
+        self.resize(w, h)
+        
+        
+        self.video_label.setGeometry(self.rect())
+        self.menu.setGeometry(self.rect())
+        self.menu_btn.move(self.width() - 60, 10)
+
+
+    def update_frame(self):
+        
+        ret, frame = self.cap.read()
+        if not ret:
+            return
+        
+        if self.menu.isVisible():
+            i=0
+            for gest in self.gestures:
+                self.gc.setInput(gest, self.dropdowns[i].currentText())
+                i+=1
+        
         rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
         timestamp_ms = int(time.time() * 1000)
-        landmarker.detect_async(mp_image, timestamp_ms)
+
+        self.landmarker.detect_async(mp_image, timestamp_ms)
+
+        global latest_result
 
         if latest_result and latest_result.hand_landmarks:
             h, w, _ = frame.shape
@@ -79,7 +201,6 @@ with HandLandmarker.create_from_options(options) as landmarker:
             for hand_landmarks in latest_result.hand_landmarks:
                 landmark_vector = []
 
-                #normalize
                 wrist = hand_landmarks[0]
                 for lm in hand_landmarks:
                     landmark_vector.extend([
@@ -88,43 +209,50 @@ with HandLandmarker.create_from_options(options) as landmarker:
                         lm.z - wrist.z
                     ])
 
-                if frame_count % 10 == 0:
-                
-                    prediction = test_random_forest.predict([landmark_vector])[0]
-                
-                    #get precentages for predcition
-                    prob = test_random_forest.predict_proba([landmark_vector])[0]
-                    confidence = max(prob)
-                    print(prob)
-                    if confidence >= 0.5:
-                        fprediction = prediction
-                    else:
-                        fprediction = "none"
+                prediction = test_random_forest.predict([landmark_vector])[0]
+                prob = test_random_forest.predict_proba([landmark_vector])[0]
+                confidence = max(prob)
+                print(prob)
+                fprediction = prediction if confidence >= 0.5 else "none"
                 print(fprediction)
-                frame_count += 1
-
+                # Draw landmarks
                 for lm in hand_landmarks:
                     x_px = int(lm.x * w)
                     y_px = int(lm.y * h)
                     cv2.circle(frame, (x_px, y_px), 5, (0,255,0), -1)
 
-                for start_idx, end_idx in HAND_CONNECTIONS:
+                for s, e in HAND_CONNECTIONS:
                     cv2.line(frame,
-                             (int(hand_landmarks[start_idx].x * w), int(hand_landmarks[start_idx].y * h)),
-                             (int(hand_landmarks[end_idx].x * w), int(hand_landmarks[end_idx].y * h)),
-                             (255,0,0), 2)
+                        (int(hand_landmarks[s].x * w), int(hand_landmarks[s].y * h)),
+                        (int(hand_landmarks[e].x * w), int(hand_landmarks[e].y * h)),
+                        (255,0,0), 2)
 
-                controller(fprediction)
-                
-                cv2.putText(frame,f"Prediction: {fprediction}",(0, 50),cv2.FONT_HERSHEY_SIMPLEX,1,(0,255,0),1, cv2.LINE_AA)
+                inputs(self.gc, fprediction)
+
+                cv2.putText(frame,
+                    f"{fprediction} ({confidence:.2f}), Input {self.gc.getButton(fprediction)}",
+                    (10, 40),
+                    cv2.FONT_HERSHEY_SIMPLEX, 1, (0,0,0), 2)
+
         else:
-            g.clear()
+            self.gc.clear()
 
-        cv2.imshow("Gesture Test", frame)
+        # Convert to Qt image
+        frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        h, w, ch = frame.shape
+        qt_img = QImage(frame.data, w, h, ch*w, QImage.Format_RGB888)
+        self.video_label.setPixmap(QPixmap.fromImage(qt_img))
 
-        key = cv2.waitKey(1) & 0xFF
-        if key == 27:  # ESC to exit
-            break
+    def show_menu(self):
+        self.menu.show()
 
-cap.release()
-cv2.destroyAllWindows()
+    def closeEvent(self, event):
+        self.cap.release()
+        self.landmarker.close()
+        event.accept()
+
+
+app = QApplication(sys.argv)
+window = App()
+window.showMaximized()
+sys.exit(app.exec_())

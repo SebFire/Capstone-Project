@@ -126,7 +126,7 @@ class App(QWidget):
             cell.setLayout(layout)
 
             return cell, dropdown
-
+ 
         colors = ["#FF6B6B", "#6BCB77", "#4D96FF", "#FFD93D", "#845EC2", "#FF9671", "#3B36C1", "#A1107B"]
         self.gestures = ["dpadL", "dpadU", "dpadD", "dpadR", "A", "B", "X", "Y"]
 

@@ -17,7 +17,7 @@ class Controller():
             "X" : "Victory",
             "Y" : "ILoveYou"
         }
-    
+     
     def setInput(self, button, ges):
         self.buttons[button] = ges
         

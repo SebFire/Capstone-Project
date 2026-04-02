@@ -138,7 +138,7 @@ class App(QWidget):
 
             return cell, dropdown
 
-        colors = ["#030202", "#FF6B6B", "#FF6B6B", "#FF6B6B", "#6BCB77", "#6BCB77", "#6BCB77", "#6BCB77", "#4D96FF", "#4D96FF", "#4D96FF", "#4D96FF", "#CD6EEA", "#CD6EEA", "#CD6EEA", "#CD6EEA"]
+        colors = ["#FF6B6B", "#FF6B6B", "#FF6B6B", "#FF6B6B", "#6BCB77", "#6BCB77", "#6BCB77", "#6BCB77", "#4D96FF", "#4D96FF", "#4D96FF", "#4D96FF", "#CD6EEA", "#CD6EEA", "#CD6EEA", "#CD6EEA"]
         self.buttons = ["dpadL", "dpadU", "dpadD", "dpadR", "A", "B", "X", "Y", "R1", "R2", "L1", "L2", "start", "select", "L3", "R3"]
         self.gestures = ["Open_Palm", "Point_Up", "Point_Down", "Closed_Fist", "Thumb_Up", "Thumb_Down", "Victory", "ILoveYou", "None"]
 

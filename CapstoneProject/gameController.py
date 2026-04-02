@@ -15,8 +15,18 @@ class Controller():
             "A" : "Thumb_Up",
             "B" : "Thumb_Down",
             "X" : "Victory",
-            "Y" : "ILoveYou"
+            "Y" : "ILoveYou",
+            "R1" : "NoGest",
+            "R2" : "NoGest",
+            "L1" : "NoGest",
+            "L2" : "NoGest",
+            "start" : "NoGest",
+            "select" : "NoGest",
+            "R3" : "NoGest",
+            "L3" : "NoGest"
         }
+        self.Lstick = [0,0]
+        self.Rstick = [0,0]
      
     def setInput(self, button, ges):
         self.buttons[button] = ges
@@ -95,14 +105,14 @@ class Controller():
 
     # Start Button
     def start(self, ge):
-        if ge=='s':
+        if ge == self.buttons["start"]:
             self.controller.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_START)
         else:
             self.controller.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_START)
         self.controller.update()
     # Select Button
     def select(self, ge):
-        if ge=='t':
+        if ge == self.buttons["select"]:
             self.controller.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_BACK)
         else:
             self.controller.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_BACK)
@@ -110,42 +120,51 @@ class Controller():
 
     ## Soulder Buttons Input
     # Left shoulder button
-    def lShoulder(self):
-        if keyboard.is_pressed("q"):
+    def lShoulder(self, ge):
+        if ge == self.buttons["L1"]:
             self.controller.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_LEFT_SHOULDER)
         else:
             self.controller.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_LEFT_SHOULDER)
         self.controller.update()
     # Right shoulder button
-    def rShoulder(self):
-        if keyboard.is_pressed("w"):
+    def rShoulder(self, ge):
+        if ge == self.buttons["R1"]:
             self.controller.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_RIGHT_SHOULDER)
         else:
             self.controller.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_RIGHT_SHOULDER)
         self.controller.update()
+    # Left trigger button
+    def lTrigger(self, ge):
+        if ge == self.buttons["L2"]:
+            self.controller.left_trigger(255)
+        else:
+            self.controller.left_trigger(0)
+        self.controller.update()
+    # Right trigger button
+    def rTrigger(self, ge):
+        if ge == self.buttons["R2"]:
+            self.controller.left_trigger(255)
+        else:
+            self.controller.left_trigger(0)
+        self.controller.update()
 
     ## Thumb/Joystick Button Inputs
     # Left Thumbstick
-    def lThumb(self):
-        if keyboard.is_pressed("d"):
+    def lThumb(self, ge):
+        if ge == self.buttons["L3"]:
             self.controller.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_LEFT_THUMB)
         else:
             self.controller.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_LEFT_THUMB)
         self.controller.update()
     # Right Thumbstick
-    def rThumb(self):
-        if keyboard.is_pressed("f"):
+    def rThumb(self, ge):
+        if ge == self.buttons["R3"]:
             self.controller.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_RIGHT_THUMB)
         else:
             self.controller.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_RIGHT_THUMB)
         self.controller.update()
 
-    # def lTrigger(l=0):
-    #     self.left_trigger(l)
-    #     self.left_trigger_float(l)
-    # def rTrigger(r=0):
-    #     self.right_trigger(r)
-    #     self.right_trigger_float(r)
+    
     # def lStick(lx=0,ly=0):
     #     self.left_joystick(lx,ly)
     #     self.left_joystick_float(lx,ly)
@@ -166,9 +185,9 @@ class Controller():
 
 
 # OUTDATED
-if __name__ == "__main__":
+# if __name__ == "__main__":
     # creates virtual xbox 360 game controller
-    gp = vg.VX360Gamepad()
+    # gp = vg.VX360Gamepad()
     #lTrig=0, rTrig=0, lStX=0, lStY=0, rStX=0, rStY=0pip
     # while True:
         # Thread(target=dpadL(gp))

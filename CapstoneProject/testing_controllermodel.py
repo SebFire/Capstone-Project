@@ -57,12 +57,12 @@ def inputs(gc, gest):
     Thread(target=gc.faceB(gest))
     Thread(target=gc.faceX(gest))
     Thread(target=gc.faceY(gest))
-    # Thread(target=gc.start(gest))
-    # Thread(target=gc.select(gest))
-    # Thread(target=gc.rShoulder(gest))
-    # Thread(target=gc.lShoulder(gest))
-    # Thread(target=gc.rThumb())
-    # Thread(target=gc.lThumb(gest))
+    Thread(target=gc.start(gest))
+    Thread(target=gc.select(gest))
+    Thread(target=gc.rShoulder(gest))
+    Thread(target=gc.lShoulder(gest))
+    Thread(target=gc.rThumb(gest))
+    Thread(target=gc.lThumb(gest))
 
 
 class App(QWidget):
@@ -76,7 +76,7 @@ class App(QWidget):
         width = self.cap.get(cv2.CAP_PROP_FRAME_WIDTH)
         height = self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
         self.aspect_ratio = width / height
-        min_width = 600
+        min_width = 700
         min_height = int(min_width / self.aspect_ratio)
         self.setMinimumSize(min_width, min_height)
         
@@ -112,28 +112,40 @@ class App(QWidget):
         def create_cell(name, color, i):
             cell = QWidget()
             cell.setStyleSheet(f"background-color: {color}; border-radius: 10px;")
-
+            cell.setMaximumSize(200, 150)
             layout = QVBoxLayout()
             label = QLabel(name)
-            label.setStyleSheet("font-size: 20px;")
+            label.setStyleSheet("font-size: 30px;")
+            label.setAlignment(Qt.AlignCenter)
+            
             dropdown = QComboBox()
-            dropdown.addItems(["Open_Palm", "Point_Up", "Point_Down", "Closed_Fist", "Thumb_Up", "Thumb_Down", "Victory", "ILoveYou"])
-            dropdown.setStyleSheet("font-size: 20px;")
+            dropdown.addItems(self.gestures)
+            dropdown.setStyleSheet("""
+                QComboBox {
+                    font-size: 20px;
+                    background-color: rgba(255,255,255,50);
+                    min-height: 40px;
+                }
+            """)
             dropdown.setCurrentIndex(i)
             
             layout.addWidget(label)
             layout.addWidget(dropdown)
+            layout.setAlignment(Qt.AlignCenter)
+            layout.setSpacing(10)
+            
             cell.setLayout(layout)
 
             return cell, dropdown
- 
-        colors = ["#FF6B6B", "#6BCB77", "#4D96FF", "#FFD93D", "#845EC2", "#FF9671", "#3B36C1", "#A1107B"]
-        self.gestures = ["dpadL", "dpadU", "dpadD", "dpadR", "A", "B", "X", "Y"]
+
+        colors = ["#030202", "#FF6B6B", "#FF6B6B", "#FF6B6B", "#6BCB77", "#6BCB77", "#6BCB77", "#6BCB77", "#4D96FF", "#4D96FF", "#4D96FF", "#4D96FF", "#CD6EEA", "#CD6EEA", "#CD6EEA", "#CD6EEA"]
+        self.buttons = ["dpadL", "dpadU", "dpadD", "dpadR", "A", "B", "X", "Y", "R1", "R2", "L1", "L2", "start", "select", "L3", "R3"]
+        self.gestures = ["Open_Palm", "Point_Up", "Point_Down", "Closed_Fist", "Thumb_Up", "Thumb_Down", "Victory", "ILoveYou", "None"]
 
         index = 0
-        for r in range(2):
+        for r in range(4):
             for c in range(4):
-                cell, dd = create_cell(self.gestures[index], colors[index], index)
+                cell, dd = create_cell(self.buttons[index], colors[index], index)
                 grid.addWidget(cell, r, c)
                 self.dropdowns.append(dd)
                 index += 1
@@ -146,10 +158,11 @@ class App(QWidget):
                 color: black;
                 font-size: 30px;
                 border-radius: 10px;
+                min-height: 50px
             }
         """)
-        grid.addWidget(close_btn, 2, 0, 1, 4)
-        grid.setContentsMargins(50, 50, 50, 50)
+        grid.addWidget(close_btn, 4, 0, 1, 4)
+        grid.setContentsMargins(10, 10, 10, 10)
 
         self.menu.setLayout(grid)
 
@@ -166,9 +179,9 @@ class App(QWidget):
         if h < self.minimumHeight():
             h = self.minimumHeight()
             w = int(h * self.aspect_ratio)
-
-        self.resize(w, h)
         
+        Qt.KeepAspectRatio
+        self.resize(w, h)
         
         self.video_label.setGeometry(self.rect())
         self.menu.setGeometry(self.rect())
@@ -183,8 +196,8 @@ class App(QWidget):
         
         if self.menu.isVisible():
             i=0
-            for gest in self.gestures:
-                self.gc.setInput(gest, self.dropdowns[i].currentText())
+            for b in self.buttons:
+                self.gc.setInput(b, self.dropdowns[i].currentText())
                 i+=1
         
         rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
@@ -213,7 +226,7 @@ class App(QWidget):
                 prob = test_random_forest.predict_proba([landmark_vector])[0]
                 confidence = max(prob)
                 print(prob)
-                fprediction = prediction if confidence >= 0.5 else "none"
+                fprediction = prediction if confidence >= 0.8 else "none"
                 print(fprediction)
                 # Draw landmarks
                 for lm in hand_landmarks:
@@ -254,5 +267,5 @@ class App(QWidget):
 
 app = QApplication(sys.argv)
 window = App()
-window.showMaximized()
+window.show()
 sys.exit(app.exec_())

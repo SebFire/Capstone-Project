@@ -38,10 +38,13 @@ class Controller():
         return self.buttons[button]
     
     def getButton(self, ges):
+        l = ""
         for i in self.buttons:
             if self.buttons[i]==ges:
-                return i
-        return "None"
+                l = f"{l} {i}"
+        if not l:
+            return " None"
+        return l
     
     ## Directional Pad Inputs
     # Left d-pad input

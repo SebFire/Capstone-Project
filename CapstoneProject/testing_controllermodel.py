@@ -226,7 +226,7 @@ class App(QWidget):
                 prob = test_random_forest.predict_proba([landmark_vector])[0]
                 confidence = max(prob)
                 print(prob)
-                fprediction = prediction if confidence >= 0.8 else "none"
+                fprediction = prediction if confidence >= 0.5 else "none"
                 print(fprediction)
                 # Draw landmarks
                 for lm in hand_landmarks:
@@ -243,7 +243,7 @@ class App(QWidget):
                 inputs(self.gc, fprediction)
 
                 cv2.putText(frame,
-                    f"{fprediction} ({confidence:.2f}), Input {self.gc.getButton(fprediction)}",
+                    f"{fprediction} ({confidence:.2f}), Input{self.gc.getButton(fprediction)}",
                     (10, 40),
                     cv2.FONT_HERSHEY_SIMPLEX, 1, (0,0,0), 2)
 

@@ -2,6 +2,7 @@ import cv2
 import time
 import numpy as np
 import sys
+import math
 import mediapipe as mp
 from mediapipe.tasks.python import vision
 from mediapipe.tasks import python
@@ -49,10 +50,10 @@ options = HandLandmarkerOptions(
 )
 
 def inputs(gc, gest):
-    Thread(target=gc.dpadL(gest))
-    Thread(target=gc.dpadU(gest))
-    Thread(target=gc.dpadD(gest))
-    Thread(target=gc.dpadR(gest))
+    # Thread(target=gc.dpadL(gest))
+    # Thread(target=gc.dpadU(gest))
+    # Thread(target=gc.dpadD(gest))
+    # Thread(target=gc.dpadR(gest))
     Thread(target=gc.faceA(gest))
     Thread(target=gc.faceB(gest))
     Thread(target=gc.faceX(gest))
@@ -64,6 +65,10 @@ def inputs(gc, gest):
     Thread(target=gc.rThumb(gest))
     Thread(target=gc.lThumb(gest))
 
+def press(gc, poly, x, y, frame, color):
+    overlay=frame.copy()
+    alpha = 0.3
+    out= cv2.pointPolygonTest(poly, (x, y), False)
 
 class App(QWidget):
     def __init__(self):
@@ -108,6 +113,8 @@ class App(QWidget):
 
         grid = QGridLayout()
         self.dropdowns = []
+        
+
 
         def create_cell(name, color, i):
             cell = QWidget()
@@ -193,6 +200,7 @@ class App(QWidget):
         ret, frame = self.cap.read()
         if not ret:
             return
+        frame = cv2.flip(frame, 1)
         
         if self.menu.isVisible():
             i=0
@@ -203,13 +211,56 @@ class App(QWidget):
         rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
         timestamp_ms = int(time.time() * 1000)
+        
+        h, w, ch = frame.shape
+        (cx, cy) = (w // 2, h // 2)
+        
+        circle_radius = int(math.sqrt((w/2)*(w/2) + (h/2)*(h/2))/3.5)
+        
+        colors = [(200, 0, 0), (0, 0, 200), (200, 0, 0), (0, 0, 200)]
+        
+        cv2.circle(frame, (cx, cy), circle_radius, (255, 255, 255), 2)
+        shift=-math.pi/6
+        alpha=0.3
+        sections = []
+        for i in range(4):
+            
+            angle1 = math.pi/4 + i*math.pi/2
+            angle2 = 3*math.pi/4 + i*math.pi/2
+            
+            # Point on circle edge
+            x_edge1 = int(cx + circle_radius * math.cos(angle1))
+            y_edge1 = int(cy + circle_radius * math.sin(angle1))
+            
+            x_edge2 = int(cx + circle_radius * math.cos(angle2))
+            y_edge2 = int(cy + circle_radius * math.sin(angle2))
 
+            # End of line (extend outward)
+            x_end1 = int(x_edge1 + 1500 * math.cos(angle1+shift))
+            y_end1 = int(y_edge1 + 1500 * math.sin(angle1+shift))
+            
+            x_end2 = int(x_edge2 + 1500 * math.cos(angle2-shift))
+            y_end2 = int(y_edge2 + 1500 * math.sin(angle2-shift))
+                
+            # Draw line
+            cv2.line(frame, (x_edge1, y_edge1), (x_end1, y_end1), colors[i], 2)
+            cv2.line(frame, (x_edge2, y_edge2), (x_end2, y_end2), colors[i], 2)
+            
+            pts = np.array([
+                [x_edge1, y_edge1],
+                [x_end1, y_end1],
+                [x_end2, y_end2],
+                [x_edge2, y_edge2],
+            ], np.int32)
+            sections.append(pts)
+            
+            
+        
         self.landmarker.detect_async(mp_image, timestamp_ms)
 
         global latest_result
 
         if latest_result and latest_result.hand_landmarks:
-            h, w, _ = frame.shape
 
             for hand_landmarks in latest_result.hand_landmarks:
                 landmark_vector = []
@@ -221,7 +272,31 @@ class App(QWidget):
                         lm.y - wrist.y,
                         lm.z - wrist.z
                     ])
-
+                
+                x=int((hand_landmarks[9].x)*w)
+                y=int((hand_landmarks[9].y)*h)
+                wx=x-cx
+                wy=y-cy
+                dist= math.sqrt(wx*wx+wy*wy)
+                
+                if dist<circle_radius:
+                    self.gc.releaseDpad("all")
+                    overlay = frame.copy()
+                    cv2.circle(overlay, (cx, cy), circle_radius, (255,255,255), -1)
+                    frame = cv2.addWeighted(overlay, alpha, frame, 1 - alpha, 0)
+                else:
+                    for i in range(4):
+                        overlay = frame.copy()
+                        out= cv2.pointPolygonTest(sections[i], (x, y), False)
+                        if out>=0:
+                            self.gc.pressDpad(i)
+                            cv2.fillPoly(overlay, [sections[i]], colors[i])
+                            cv2.circle(overlay, (cx, cy), circle_radius, (0,0,0), -1)
+                            frame = cv2.addWeighted(overlay, alpha, frame, 1 - alpha, 0)
+                        else:
+                            self.gc.releaseDpad(i)
+                    
+                
                 prediction = test_random_forest.predict([landmark_vector])[0]
                 prob = test_random_forest.predict_proba([landmark_vector])[0]
                 confidence = max(prob)
@@ -246,13 +321,11 @@ class App(QWidget):
                     f"{fprediction} ({confidence:.2f}), Input{self.gc.getButton(fprediction)}",
                     (10, 40),
                     cv2.FONT_HERSHEY_SIMPLEX, 1, (0,0,0), 2)
-
         else:
             self.gc.clear()
 
         # Convert to Qt image
         frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-        h, w, ch = frame.shape
         qt_img = QImage(frame.data, w, h, ch*w, QImage.Format_RGB888)
         self.video_label.setPixmap(QPixmap.fromImage(qt_img))
 

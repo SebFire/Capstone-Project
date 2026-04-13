@@ -84,12 +84,15 @@ while cap.isOpened():
 
     if key == ord('a'): current_label = "Open_Palm"
     elif key == ord('b'): current_label = "Closed_Fist"
-    elif key == ord('c'): current_label = "Thumb_Up"
-    elif key == ord('d'): current_label = "Thumb_Down"
-    elif key == ord('e'): current_label = "Victory"
-    elif key == ord('f'): current_label = "ILoveYou"
-    elif key == ord('g'): current_label = "Point_Up"
-    elif key == ord('h'): current_label = "Point_Down"
+    elif key == ord('c'): current_label = "Index_Finger"
+    elif key == ord('d'): current_label = "Middle_Finger"
+    elif key == ord('e'): current_label = "Ring_Finger"
+    elif key == ord('f'): current_label = "Pinky_Finger"
+    elif key == ord('g'): current_label = "Thumb_Shift"
+    elif key == ord('h'): current_label = "Shift_Index_Finger"
+    elif key == ord('i'): current_label = "Shift_Middle_Finger"
+    elif key == ord('j'): current_label = "Shift_Ring_Finger"
+    elif key == ord('k'): current_label = "Shift_Pinky_Finger"
     elif key == ord('n'): current_label = "None"
     elif key == 27: break
 

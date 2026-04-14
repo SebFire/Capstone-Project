@@ -56,8 +56,8 @@ while cap.isOpened():
                     0  # YOLO has no Z coordinate
                 ])
             if len(landmark_vector) == EXPECTED_FEATURES:
-                #predict every 5 frames
-                if frame_count % 4 == 0:
+                #predict every 3 frames
+                if frame_count % 3 == 0:
                 
                     prediction = test_random_forest.predict([landmark_vector])[0]
                 

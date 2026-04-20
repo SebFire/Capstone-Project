@@ -96,7 +96,7 @@ with HandLandmarker.create_from_options(options) as landmarker:
                     prob = test_random_forest.predict_proba([landmark_vector])[0]
                     confidence = max(prob)
                     print(prob)
-                    if confidence >= 0.5:
+                    if confidence >= 0.3:
                         fprediction = prediction
                     else:
                         fprediction = "none"

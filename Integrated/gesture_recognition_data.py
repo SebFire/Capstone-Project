@@ -84,15 +84,15 @@ while cap.isOpened():
 
     if key == ord('a'): current_label = "Open_Palm"
     elif key == ord('b'): current_label = "Closed_Fist"
-    elif key == ord('c'): current_label = "Index_Finger"
-    elif key == ord('d'): current_label = "Middle_Finger"
-    elif key == ord('e'): current_label = "Ring_Finger"
-    elif key == ord('f'): current_label = "Pinky_Finger"
-    elif key == ord('g'): current_label = "Thumb_Shift"
-    elif key == ord('h'): current_label = "Shift_Index_Finger"
-    elif key == ord('i'): current_label = "Shift_Middle_Finger"
-    elif key == ord('j'): current_label = "Shift_Ring_Finger"
-    elif key == ord('k'): current_label = "Shift_Pinky_Finger"
+    elif key == ord('c'): current_label = "Thums_Up"
+    elif key == ord('d'): current_label = "Thums_Down"
+    elif key == ord('e'): current_label = "var1"
+    elif key == ord('f'): current_label = "var2"
+    elif key == ord('g'): current_label = "var3"
+    elif key == ord('h'): current_label = "Index"
+    elif key == ord('i'): current_label = "Middle"
+    elif key == ord('j'): current_label = "Ring"
+    elif key == ord('k'): current_label = "Pinky"
     elif key == ord('n'): current_label = "None"
     elif key == 27: break
 
@@ -115,7 +115,7 @@ feature_names = [f"f{i}" for i in range(EXPECTED_FEATURES)]
 new_df = pd.DataFrame(X, columns=feature_names)
 new_df["label"] = y
 
-file_path = "gesture_dataset.csv"
+file_path = "gesture_dataset_test2.csv"
 
 if os.path.exists(file_path):
 

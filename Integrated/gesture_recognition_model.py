@@ -11,13 +11,13 @@ import joblib
 from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
 import matplotlib.pyplot as plt
 
-df = pd.read_csv('gesture_dataset.csv')
+df = pd.read_csv('gesture_dataset_test2.csv')
 
 #We need to try to get the same amount of samples of each gesture
 print(df['label'].value_counts())
 
 #x has all the values that are not the label and y contains the label
-x, y = df.loc[: , (df.columns != 'label')], df['label']
+x, y = df.loc[: , df.columns != 'label'], df['label']
 
 #train test split
 x_train, x_test, y_train, y_test = train_test_split(x, y, test_size=0.2, random_state=42)
@@ -31,7 +31,7 @@ param_grid = {
     'max_depth' : [3, 5, 10, 20, None],
     'max_features': ["sqrt", "log2", None],
     'min_samples_leaf': [1,2,3],
-    'bootstrap': [True, False]
+    'class_weight': ['balanced', None]
 }
 
 random_forest = RandomForestClassifier(random_state = 42)
@@ -59,10 +59,13 @@ y_test_pred = n_random_forest.predict(x_test)
 
 test_accuracy = accuracy_score(y_test, y_test_pred)
 
-cm = confusion_matrix(y_test, y_test_pred)
+cm = confusion_matrix(y_test, y_test_pred, labels=n_random_forest.classes_)
+disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=n_random_forest.classes_)
 
-disp = ConfusionMatrixDisplay(confusion_matrix=cm)
-disp.plot()
+fig, ax = plt.subplots(figsize=(8, 6))
+disp.plot(ax=ax, xticks_rotation='vertical', cmap='Blues')
+plt.title("Gesture Classifier")
+plt.tight_layout()
 plt.show()
 
 #Save model

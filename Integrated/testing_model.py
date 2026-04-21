@@ -22,75 +22,66 @@ HAND_CONNECTIONS = [
 ]
 
 frame_count = 0
-# Webcam
+fprediction = "none" 
+
 cap = cv2.VideoCapture(0)
 
 while cap.isOpened():
-
-    #checks if successfully opened 
     success, frame = cap.read()
     if not success:
         break
 
-    # Run YOLO pose detection
+    frame_count += 1
+
     results = model(frame, verbose=False)
 
-    #reads if yolo detected keypoints
     if results[0].keypoints is not None:
-
         keypoints = results[0].keypoints.xy
 
         if len(keypoints) > 0:
-
-            # Use first detected hand
             keypoints = keypoints[0].cpu().numpy()
 
             landmark_vector = []
-
-            # Normalize relative to wrist
             wrist = keypoints[0]
             for x, y in keypoints:
                 landmark_vector.extend([
                     x - wrist[0],
                     y - wrist[1],
-                    0  # YOLO has no Z coordinate
+                    0
                 ])
+
             if len(landmark_vector) == EXPECTED_FEATURES:
-                #predict every 3 frames
-                if frame_count % 3 == 0:
-                
+                if frame_count % 2 == 0:
                     prediction = test_random_forest.predict([landmark_vector])[0]
-                
-                    #get precentages for predcition
                     prob = test_random_forest.predict_proba([landmark_vector])[0]
                     confidence = max(prob)
-                    print(prob)
-                    if confidence >= 0.5:
-                        fprediction = prediction
-                    else:
-                        fprediction = "none"
-                print(fprediction)
-                frame_count += 1
+
+                    classes = test_random_forest.classes_
+                    for label, p in zip(classes, prob):
+                        print(f"{label}: {p:.2%}")
+
+                    fprediction = prediction if confidence >= 0.5 else "none"
+                    print(f"→ {fprediction}")
 
             # Draw landmarks
             for x, y in keypoints:
-                cv2.circle(frame, (int(x), int(y)), 5, (0,255,0), -1)
+                cv2.circle(frame, (int(x), int(y)), 5, (0, 255, 0), -1)
 
             # Draw skeleton
             for s, e in HAND_CONNECTIONS:
                 cv2.line(frame,
                     (int(keypoints[s][0]), int(keypoints[s][1])),
                     (int(keypoints[e][0]), int(keypoints[e][1])),
-                    (255,0,0), 2)
+                    (255, 0, 0), 2)
         else:
             fprediction = "none"
-    # Display prediction
-    cv2.putText(frame,f"Prediction: {fprediction}",(10,50),cv2.FONT_HERSHEY_SIMPLEX,1,(0,0,0),2,cv2.LINE_AA)
+
+    cv2.putText(frame, f"Prediction: {fprediction}", (10, 50),
+                cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 0), 2, cv2.LINE_AA)
 
     cv2.imshow("Gesture Test", frame)
 
-    key = cv2.waitKey(1) & 0xFF
-    if key == 27:  # ESC
+    if cv2.waitKey(1) & 0xFF == 27:  # ESC
         break
 
 cap.release()

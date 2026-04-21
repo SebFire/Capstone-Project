@@ -8,6 +8,8 @@ import joblib
 from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
 import matplotlib.pyplot as plt
 import glob
+import sys
+import os
 
 user_number  = sys.argv[1]
 user_file    = f"user{user_number}.csv"

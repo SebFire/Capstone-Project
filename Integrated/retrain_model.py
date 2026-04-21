@@ -23,6 +23,7 @@ user_df = pd.read_csv(user_file)
 user_df = user_df.reindex(columns=base_df.columns)
  
 df = pd.concat([base_df, user_df], ignore_index=True)
+df.to_csv('gesture_dataset.csv', index=False)
 print(f"Base samples: {len(base_df)} | {user_file}: {len(user_df)} | Total: {len(df)}")
  
 df = shuffle(df, random_state=42)

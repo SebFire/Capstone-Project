@@ -9,22 +9,20 @@ from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
 import matplotlib.pyplot as plt
 import glob
 
-base_df = pd.read_csv('gesture_dataset.csv')
+user_number  = sys.argv[1]
+user_file    = f"user{user_number}.csv"
+ 
+if not os.path.exists(user_file):
+    print(f"Error: {user_file} not found.")
+    sys.exit(1)
 
-user_files = sorted(glob.glob("user*.csv"))
-
-#merge with base csv
-if user_files:
-    user_dfs = [pd.read_csv(f) for f in user_files]
-    user_df  = pd.concat(user_dfs, ignore_index=True)
-    user_df  = user_df.reindex(columns=base_df.columns)
-    df       = pd.concat([base_df, user_df], ignore_index=True)
-    print(f"User samples: {len(user_df)} | New Total: {len(df)}")
-    print(f"User files merged: {user_files}")
-else:
-    df = base_df
-    print(f"No user CSVs found. Training on base data only ({len(df)} samples).")
-
+base_df = pd.read_csv('gesture_dataset_test2.csv')
+user_df = pd.read_csv(user_file)
+user_df = user_df.reindex(columns=base_df.columns)
+ 
+df = pd.concat([base_df, user_df], ignore_index=True)
+print(f"Base samples: {len(base_df)} | {user_file}: {len(user_df)} | Total: {len(df)}")
+ 
 df = shuffle(df, random_state=42)
 
 print(df['label'].value_counts())

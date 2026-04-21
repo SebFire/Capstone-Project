@@ -27,14 +27,13 @@ x_train, x_val, y_train, y_val = train_test_split(x_train, y_train, test_size=0.
 
 #parameter tunning  
 param_grid = {
-    'n_estimators': [100, 200, 300],
+    'n_estimators': [200, 300, 400],
     'max_depth' : [3, 5, 10, 20, None],
     'max_features': ["sqrt", "log2", None],
     'min_samples_leaf': [1,2,3],
-    'class_weight': ['balanced', None]
 }
 
-random_forest = RandomForestClassifier(random_state = 42)
+random_forest = RandomForestClassifier(random_state = 42, class_weight = "balanced")
 
 grid_search = GridSearchCV(random_forest, param_grid, cv = 10, scoring = 'accuracy', n_jobs=-1, verbose =2)
 grid_search.fit(x_train, y_train)

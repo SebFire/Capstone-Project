@@ -11,14 +11,14 @@ import glob
 import sys
 import os
 
-user_number  = sys.argv[1]
-user_file    = f"user{user_number}.csv"
+user_number = sys.argv[1]
+user_file = f"user{user_number}.csv"
  
 if not os.path.exists(user_file):
     print(f"Error: {user_file} not found.")
     sys.exit(1)
 
-base_df = pd.read_csv('gesture_dataset_test2.csv')
+base_df = pd.read_csv('gesture_dataset.csv')
 user_df = pd.read_csv(user_file)
 user_df = user_df.reindex(columns=base_df.columns)
  
@@ -38,7 +38,7 @@ x_train, x_test, y_train, y_test = train_test_split(x, y, test_size=0.2, random_
 x_train, x_val, y_train, y_val = train_test_split(x_train, y_train, test_size=0.2, random_state=42)
 
 n_random_forest = RandomForestClassifier(   
-    max_depth='None',
+    max_depth = None,
     max_features="log2",     
     min_samples_leaf=1,  
     n_estimators=400,    

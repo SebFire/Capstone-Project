@@ -115,7 +115,7 @@ feature_names = [f"f{i}" for i in range(EXPECTED_FEATURES)]
 new_df = pd.DataFrame(X, columns=feature_names)
 new_df["label"] = y
 
-file_path = "gesture_dataset_test2.csv"
+file_path = "gesture_dataset.csv"
 
 if os.path.exists(file_path):
 

@@ -15,7 +15,8 @@ from PyQt5.QtWidgets import (
 )
 from PyQt5.QtGui import QImage, QPixmap
 from PyQt5.QtCore import QTimer, Qt
-from PyQt5.QtWidgets import QGridLayout
+from PyQt5.QtWidgets import QGridLayout, QSlider
+
 
 
 # Load trained model
@@ -49,26 +50,6 @@ options = HandLandmarkerOptions(
     result_callback=print_result
 )
 
-def inputs(gc, gest):
-    # Thread(target=gc.dpadL(gest))
-    # Thread(target=gc.dpadU(gest))
-    # Thread(target=gc.dpadD(gest))
-    # Thread(target=gc.dpadR(gest))
-    Thread(target=gc.faceA(gest))
-    Thread(target=gc.faceB(gest))
-    Thread(target=gc.faceX(gest))
-    Thread(target=gc.faceY(gest))
-    Thread(target=gc.start(gest))
-    Thread(target=gc.select(gest))
-    Thread(target=gc.rShoulder(gest))
-    Thread(target=gc.lShoulder(gest))
-    Thread(target=gc.rThumb(gest))
-    Thread(target=gc.lThumb(gest))
-
-def press(gc, poly, x, y, frame, color):
-    overlay=frame.copy()
-    alpha = 0.3
-    out= cv2.pointPolygonTest(poly, (x, y), False)
 
 class App(QWidget):
     def __init__(self):
@@ -92,12 +73,17 @@ class App(QWidget):
         # Video display
         self.video_label = QLabel(self)
         self.video_label.setScaledContents(True)
+        
+        # Overlay menu (GRID)
+        self.configMenu = QWidget(self)
+        self.configMenu.setStyleSheet("background-color: rgba(0,0,0,200);")
+        self.configMenu.hide()
 
         # Menu button
-        self.menu_btn = QPushButton("☰", self)
-        self.menu_btn.setFixedSize(50, 50)
-        self.menu_btn.clicked.connect(self.show_menu)
-        self.menu_btn.setStyleSheet("""
+        self.configMenu_btn = QPushButton("Config Menu", self)
+        self.configMenu_btn.setFixedSize(120, 50)
+        self.configMenu_btn.clicked.connect(self.show_menu)
+        self.configMenu_btn.setStyleSheet("""
             QPushButton {
                 background-color: rgba(0,0,0,150);
                 color: white;
@@ -105,11 +91,24 @@ class App(QWidget):
                 border-radius: 10px;
             }
         """)
-
-        # Overlay menu (GRID)
-        self.menu = QWidget(self)
-        self.menu.setStyleSheet("background-color: rgba(0,0,0,200);")
-        self.menu.hide()
+        
+        # Slider menu
+        self.sliderMenu = QWidget(self)
+        self.sliderMenu.setStyleSheet("background-color: rgba(0,0,0,200);")
+        self.sliderMenu.hide()
+        
+        # Menu button
+        self.sliderMenu_btn = QPushButton("☰", self)
+        self.sliderMenu_btn.setFixedSize(50, 50)
+        self.sliderMenu_btn.clicked.connect(self.show_slider_menu)
+        self.sliderMenu_btn.setStyleSheet("""
+            QPushButton {
+                background-color: rgba(0,0,0,150);
+                color: white;
+                font-size: 20px;
+                border-radius: 10px;
+            }
+        """)
 
         grid = QGridLayout()
         self.dropdowns = []
@@ -146,8 +145,8 @@ class App(QWidget):
             return cell, dropdown
 
         colors = ["#FF6B6B", "#FF6B6B", "#FF6B6B", "#FF6B6B", "#6BCB77", "#6BCB77", "#6BCB77", "#6BCB77", "#4D96FF", "#4D96FF", "#4D96FF", "#4D96FF", "#CD6EEA", "#CD6EEA", "#CD6EEA", "#CD6EEA"]
-        self.buttons = ["dpadL", "dpadU", "dpadD", "dpadR", "A", "B", "X", "Y", "R1", "R2", "L1", "L2", "start", "select", "L3", "R3"]
-        self.gestures = ["Open_Palm", "Point_Up", "Point_Down", "Closed_Fist", "Thumb_Up", "Thumb_Down", "Victory", "ILoveYou", "None"]
+        self.buttons = ["dpadD", "dpadL", "dpadU", "dpadR", "A", "B", "X", "Y", "R1", "R2", "L1", "L2", "start", "select", "L3", "R3"]
+        self.gestures = ["DOWN", "LEFT", "UP", "RIGHT", "Thumb_Up", "Thumb_Down", "Victory", "ILoveYou", "Point_Up", "Point_Down", "Open_Palm", "None"]
 
         index = 0
         for r in range(4):
@@ -158,7 +157,7 @@ class App(QWidget):
                 index += 1
 
         close_btn = QPushButton("Close Config Menu")
-        close_btn.clicked.connect(self.menu.hide)
+        close_btn.clicked.connect(self.close_config_menu)
         close_btn.setStyleSheet("""
             QPushButton {
                 background-color: rgba(255,255,255,255);
@@ -171,7 +170,43 @@ class App(QWidget):
         grid.addWidget(close_btn, 4, 0, 1, 4)
         grid.setContentsMargins(10, 10, 10, 10)
 
-        self.menu.setLayout(grid)
+        self.configMenu.setLayout(grid)
+        
+        slider_label = QLabel("")
+        slider_label.setAlignment(Qt.AlignCenter)
+        slider_label.setStyleSheet("background-color: rgba(0,0,0,0); font-size: 30px;")
+        slider_label.setAlignment(Qt.AlignCenter)
+
+        self.cr = int(math.sqrt((width/2)*(width/2) + (height/2)*(height/2))/3.5)
+        
+        self.slider = QSlider(Qt.Horizontal)
+        self.slider.setMinimum(10)
+        self.slider.setMaximum(int(height/2))
+        self.slider.setStyleSheet("background-color: rgba(0,0,0,0);")
+        
+        self.slider.setValue(self.cr)
+        self.slider.valueChanged.connect(self.update_radius)
+        
+        close_slider_button = QPushButton("Close Slider Menu")
+        close_slider_button.clicked.connect(self.close_slider_menu)
+        close_slider_button.setStyleSheet("""
+            QPushButton {
+                background-color: rgba(255,255,255,255);
+                color: black;
+                font-size: 30px;
+                border-radius: 10px;
+                min-height: 50px
+            }
+        """)
+        
+        menu_layout = QGridLayout()
+        menu_layout.addWidget(slider_label)
+        menu_layout.addWidget(self.slider)
+        menu_layout.addWidget(close_slider_button)
+        
+        self.sliderMenu.setLayout(menu_layout)
+        
+        
 
         # Timer loop
         self.timer = QTimer()
@@ -179,7 +214,6 @@ class App(QWidget):
         self.timer.start(30)
 
     def resizeEvent(self, event):
-
         w = max(event.size().width(), self.minimumWidth())
         h = int(w / self.aspect_ratio)
 
@@ -191,21 +225,26 @@ class App(QWidget):
         self.resize(w, h)
         
         self.video_label.setGeometry(self.rect())
-        self.menu.setGeometry(self.rect())
-        self.menu_btn.move(self.width() - 60, 10)
+        self.configMenu.setGeometry(self.rect())
+        self.configMenu_btn.move(self.width() - 130, 10)
+        self.sliderMenu.setGeometry(self.rect())
+        self.sliderMenu_btn.move(10, 10)
 
 
     def update_frame(self):
-        
         ret, frame = self.cap.read()
         if not ret:
             return
         frame = cv2.flip(frame, 1)
         
-        if self.menu.isVisible():
+        if self.configMenu.isVisible():
             i=0
             for b in self.buttons:
-                self.gc.setInput(b, self.dropdowns[i].currentText())
+                c=self.dropdowns[i].currentText()
+                if i<4:
+                    self.gc.setDirInput(i, c)
+                else:
+                    self.gc.setInput(b, c)
                 i+=1
         
         rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
@@ -215,7 +254,7 @@ class App(QWidget):
         h, w, ch = frame.shape
         (cx, cy) = (w // 2, h // 2)
         
-        circle_radius = int(math.sqrt((w/2)*(w/2) + (h/2)*(h/2))/3.5)
+        circle_radius = self.cr
         
         colors = [(200, 0, 0), (0, 0, 200), (200, 0, 0), (0, 0, 200)]
         
@@ -253,8 +292,6 @@ class App(QWidget):
                 [x_edge2, y_edge2],
             ], np.int32)
             sections.append(pts)
-            
-            
         
         self.landmarker.detect_async(mp_image, timestamp_ms)
 
@@ -279,22 +316,51 @@ class App(QWidget):
                 wy=y-cy
                 dist= math.sqrt(wx*wx+wy*wy)
                 
+                
                 if dist<circle_radius:
-                    self.gc.releaseDpad("all")
+                    self.gc.releaseDpad()
                     overlay = frame.copy()
                     cv2.circle(overlay, (cx, cy), circle_radius, (255,255,255), -1)
                     frame = cv2.addWeighted(overlay, alpha, frame, 1 - alpha, 0)
                 else:
-                    for i in range(4):
-                        overlay = frame.copy()
-                        out= cv2.pointPolygonTest(sections[i], (x, y), False)
-                        if out>=0:
-                            self.gc.pressDpad(i)
-                            cv2.fillPoly(overlay, [sections[i]], colors[i])
-                            cv2.circle(overlay, (cx, cy), circle_radius, (0,0,0), -1)
-                            frame = cv2.addWeighted(overlay, alpha, frame, 1 - alpha, 0)
-                        else:
-                            self.gc.releaseDpad(i)
+                    overlay = frame.copy()
+                    outD= cv2.pointPolygonTest(sections[0], (x, y), False)
+                    outL= cv2.pointPolygonTest(sections[1], (x, y), False)
+                    outU= cv2.pointPolygonTest(sections[2], (x, y), False)
+                    outR= cv2.pointPolygonTest(sections[3], (x, y), False)
+                    
+                    if outD>=0:
+                        self.gc.pressBTInputs(self.gc.directInputs[0])
+                        cv2.fillPoly(overlay, [sections[0]], colors[0])
+                        cv2.circle(overlay, (cx, cy), circle_radius, (0,0,0), -1)
+                        frame = cv2.addWeighted(overlay, alpha, frame, 1 - alpha, 0)
+                    else:
+                        self.gc.releaseBTInputs(self.gc.directInputs[0])
+                    
+                    if outL>=0:
+                        self.gc.pressBTInputs(self.gc.directInputs[1])
+                        cv2.fillPoly(overlay, [sections[1]], colors[1])
+                        cv2.circle(overlay, (cx, cy), circle_radius, (0,0,0), -1)
+                        frame = cv2.addWeighted(overlay, alpha, frame, 1 - alpha, 0)
+                    else:
+                        self.gc.releaseBTInputs(self.gc.directInputs[1])
+                    
+                    if outU>=0:
+                        self.gc.pressBTInputs(self.gc.directInputs[2])
+                        cv2.fillPoly(overlay, [sections[2]], colors[2])
+                        cv2.circle(overlay, (cx, cy), circle_radius, (0,0,0), -1)
+                        frame = cv2.addWeighted(overlay, alpha, frame, 1 - alpha, 0)
+                    else:
+                        self.gc.releaseBTInputs(self.gc.directInputs[2])
+                        
+                    if outR>=0:
+                        self.gc.pressBTInputs(self.gc.directInputs[3])
+                        cv2.fillPoly(overlay, [sections[3]], colors[3])
+                        cv2.circle(overlay, (cx, cy), circle_radius, (0,0,0), -1)
+                        frame = cv2.addWeighted(overlay, alpha, frame, 1 - alpha, 0)
+                    else:
+                        self.gc.releaseBTInputs(self.gc.directInputs[3])
+                    
                     
                 
                 prediction = test_random_forest.predict([landmark_vector])[0]
@@ -315,12 +381,9 @@ class App(QWidget):
                         (int(hand_landmarks[e].x * w), int(hand_landmarks[e].y * h)),
                         (255,0,0), 2)
 
-                inputs(self.gc, fprediction)
+                self.inputs(fprediction)
 
-                cv2.putText(frame,
-                    f"{fprediction} ({confidence:.2f}), Input{self.gc.getButton(fprediction)}",
-                    (10, 40),
-                    cv2.FONT_HERSHEY_SIMPLEX, 1, (0,0,0), 2)
+                cv2.putText(frame, f"{fprediction} ({confidence:.2f}), Input", (10, 40), cv2.FONT_HERSHEY_SIMPLEX, 1, (0,0,0), 2)
         else:
             self.gc.clear()
 
@@ -328,9 +391,44 @@ class App(QWidget):
         frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         qt_img = QImage(frame.data, w, h, ch*w, QImage.Format_RGB888)
         self.video_label.setPixmap(QPixmap.fromImage(qt_img))
+    
+        
+    def inputs(self, gest):
+        Thread(target=self.gc.BTInputs("A", gest))
+        Thread(target=self.gc.BTInputs("B", gest))
+        Thread(target=self.gc.BTInputs("X", gest))
+        Thread(target=self.gc.BTInputs("Y", gest))
+        Thread(target=self.gc.BTInputs("R1", gest))
+        Thread(target=self.gc.BTInputs("R2", gest))
+        Thread(target=self.gc.BTInputs("L1", gest))
+        Thread(target=self.gc.BTInputs("L2", gest))
+        Thread(target=self.gc.BTInputs("start", gest))
+        Thread(target=self.gc.BTInputs("select", gest))
+        Thread(target=self.gc.BTInputs("R3", gest))
+        Thread(target=self.gc.BTInputs("L3", gest))
 
     def show_menu(self):
-        self.menu.show()
+        self.configMenu.show()
+        self.configMenu_btn.hide()
+        self.sliderMenu_btn.hide()
+    
+    def show_slider_menu(self):
+        self.sliderMenu.show()
+        self.sliderMenu_btn.hide()
+        self.configMenu_btn.hide()
+    
+    def close_config_menu(self):
+        self.configMenu.hide()
+        self.configMenu_btn.show()
+        self.sliderMenu_btn.show()
+    
+    def update_radius(self, value):
+        self.cr = value
+        
+    def close_slider_menu(self):
+        self.sliderMenu.hide()
+        self.configMenu_btn.show()
+        self.sliderMenu_btn.show()
 
     def closeEvent(self, event):
         self.cap.release()

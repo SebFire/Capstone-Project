@@ -11,7 +11,7 @@ import joblib
 from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
 import matplotlib.pyplot as plt
 
-df = pd.read_csv('gesture_dataset.csv')
+df = pd.read_csv('gesture_dataset_test2.csv')
 
 #We need to try to get the same amount of samples of each gesture
 print(df['label'].value_counts())

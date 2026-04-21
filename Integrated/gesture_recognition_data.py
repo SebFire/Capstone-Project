@@ -93,6 +93,7 @@ while cap.isOpened():
     elif key == ord('i'): current_label = "Shift_Middle_Finger"
     elif key == ord('j'): current_label = "Shift_Ring_Finger"
     elif key == ord('k'): current_label = "Shift_Pinky_Finger"
+    elif key == ord('l'): current_label = "Test"
     elif key == ord('n'): current_label = "None"
     elif key == 27: break
 

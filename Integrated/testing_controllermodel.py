@@ -1,14 +1,22 @@
 import cv2
 import time
 import numpy as np
+import sys
+import math
 import mediapipe as mp
 from mediapipe.tasks.python import vision
 from mediapipe.tasks import python
 import joblib
 from threading import Thread
 import gameController
+from PyQt5.QtWidgets import (
+    QApplication, QLabel, QPushButton,
+    QVBoxLayout, QWidget, QComboBox
+)
+from PyQt5.QtGui import QImage, QPixmap
+from PyQt5.QtCore import QTimer, Qt
+from PyQt5.QtWidgets import QGridLayout, QSlider
 
-g= gameController
 
 
 # Load trained model
@@ -43,43 +51,274 @@ options = HandLandmarkerOptions(
 )
 
 
-cap = cv2.VideoCapture(0)
+class App(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Gesture Controller")
 
-def controller(gest):
-    Thread(target=g.dpadL(g.gp, gest))
-    Thread(target=g.dpadU(g.gp, gest))
-    Thread(target=g.dpadD(g.gp, gest))
-    Thread(target=g.dpadR(g.gp, gest))
-    Thread(target=g.faceA(g.gp, gest))
-    Thread(target=g.faceB(g.gp, gest))
-    Thread(target=g.faceX(g.gp, gest))
-    Thread(target=g.faceY(g.gp, gest))
-    # Thread(target=g.start(g.gp, gest))
-    # Thread(target=g.select(g.gp, gest))
-    # Thread(target=g.rShoulder(g.gp, gest))
-    # Thread(target=g.lShoulder(g.gp, gest))
-    # Thread(target=g.rThumb(g.gp, gest))
-    # Thread(target=g.lThumb(g.gp, gest))
+        # OpenCV + MediaPipe
+        self.cap = cv2.VideoCapture(0)
+        
+        width = self.cap.get(cv2.CAP_PROP_FRAME_WIDTH)
+        height = self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
+        self.aspect_ratio = width / height
+        min_width = 700
+        min_height = int(min_width / self.aspect_ratio)
+        self.setMinimumSize(min_width, min_height)
+        
+        self.landmarker = HandLandmarker.create_from_options(options)
+        self.gc = gameController.Controller()
+        self.frame_count = 0
 
-with HandLandmarker.create_from_options(options) as landmarker:
-    frame_count=0
-    while cap.isOpened():
-        success, frame = cap.read()
-        if not success:
-            break
-    
+        # Video display
+        self.video_label = QLabel(self)
+        self.video_label.setScaledContents(True)
+        
+        # Overlay menu (GRID)
+        self.configMenu = QWidget(self)
+        self.configMenu.setStyleSheet("background-color: rgba(0,0,0,200);")
+        self.configMenu.hide()
+
+        # Menu button
+        self.configMenu_btn = QPushButton("Config Menu", self)
+        self.configMenu_btn.setFixedSize(120, 50)
+        self.configMenu_btn.clicked.connect(self.show_menu)
+        self.configMenu_btn.setStyleSheet("""
+            QPushButton {
+                background-color: rgba(0,0,0,150);
+                color: white;
+                font-size: 20px;
+                border-radius: 10px;
+            }
+        """)
+        
+        # Slider menu
+        self.sliderMenu = QWidget(self)
+        self.sliderMenu.setStyleSheet("background-color: rgba(0,0,0,200);")
+        self.sliderMenu.hide()
+        
+        # Menu button
+        self.sliderMenu_btn = QPushButton("☰", self)
+        self.sliderMenu_btn.setFixedSize(50, 50)
+        self.sliderMenu_btn.clicked.connect(self.show_slider_menu)
+        self.sliderMenu_btn.setStyleSheet("""
+            QPushButton {
+                background-color: rgba(0,0,0,150);
+                color: white;
+                font-size: 20px;
+                border-radius: 10px;
+            }
+        """)
+
+        grid = QGridLayout()
+        self.dropdowns = []
+        
+
+
+        def create_cell(name, color, i):
+            cell = QWidget()
+            cell.setStyleSheet(f"background-color: {color}; border-radius: 10px;")
+            cell.setMaximumSize(200, 150)
+            layout = QVBoxLayout()
+            label = QLabel(name)
+            label.setStyleSheet("font-size: 30px;")
+            label.setAlignment(Qt.AlignCenter)
+            
+            dropdown = QComboBox()
+            dropdown.addItems(self.gestures)
+            dropdown.setStyleSheet("""
+                QComboBox {
+                    font-size: 20px;
+                    background-color: rgba(255,255,255,50);
+                    min-height: 40px;
+                }
+            """)
+            dropdown.setCurrentIndex(i)
+            
+            layout.addWidget(label)
+            layout.addWidget(dropdown)
+            layout.setAlignment(Qt.AlignCenter)
+            layout.setSpacing(10)
+            
+            cell.setLayout(layout)
+
+            return cell, dropdown
+
+        colors = ["#FF6B6B", "#FF6B6B", "#FF6B6B", "#FF6B6B", "#6BCB77", "#6BCB77", "#6BCB77", "#6BCB77", "#4D96FF", "#4D96FF", "#4D96FF", "#4D96FF", "#CD6EEA", "#CD6EEA", "#CD6EEA", "#CD6EEA"]
+        self.buttons = ["dpadD", "dpadL", "dpadU", "dpadR", "A", "B", "X", "Y", "R1", "R2", "L1", "L2", "start", "select", "L3", "R3"]
+        self.gestures = ["DOWN", "LEFT", "UP", "RIGHT", "Thumb_Up", "Thumb_Down", "Victory", "ILoveYou", "Point_Up", "Point_Down", "Open_Palm", "None"]
+
+        index = 0
+        for r in range(4):
+            for c in range(4):
+                cell, dd = create_cell(self.buttons[index], colors[index], index)
+                grid.addWidget(cell, r, c)
+                self.dropdowns.append(dd)
+                index += 1
+
+        close_btn = QPushButton("Close Config Menu")
+        close_btn.clicked.connect(self.close_config_menu)
+        close_btn.setStyleSheet("""
+            QPushButton {
+                background-color: rgba(255,255,255,255);
+                color: black;
+                font-size: 30px;
+                border-radius: 10px;
+                min-height: 50px
+            }
+        """)
+        grid.addWidget(close_btn, 4, 0, 1, 4)
+        grid.setContentsMargins(10, 10, 10, 10)
+
+        self.configMenu.setLayout(grid)
+        
+        slider_label = QLabel("")
+        slider_label.setAlignment(Qt.AlignCenter)
+        slider_label.setStyleSheet("background-color: rgba(0,0,0,0); font-size: 30px;")
+        slider_label.setAlignment(Qt.AlignCenter)
+
+        self.cr = int(math.sqrt((width/2)*(width/2) + (height/2)*(height/2))/3.5)
+        
+        self.slider = QSlider(Qt.Horizontal)
+        self.slider.setMinimum(10)
+        self.slider.setMaximum(int(height/2))
+        self.slider.setStyleSheet("background-color: rgba(0,0,0,0);")
+        
+        self.slider.setValue(self.cr)
+        self.slider.valueChanged.connect(self.update_radius)
+        
+        close_slider_button = QPushButton("Close Slider Menu")
+        close_slider_button.clicked.connect(self.close_slider_menu)
+        close_slider_button.setStyleSheet("""
+            QPushButton {
+                background-color: rgba(255,255,255,255);
+                color: black;
+                font-size: 30px;
+                border-radius: 10px;
+                min-height: 50px
+            }
+        """)
+        
+        menu_layout = QGridLayout()
+        menu_layout.addWidget(slider_label)
+        menu_layout.addWidget(self.slider)
+        menu_layout.addWidget(close_slider_button)
+        
+        self.sliderMenu.setLayout(menu_layout)
+        
+        self.fingButton = {
+            "dpadL" : "LEFT",
+            "dpadU" : "UP",
+            "dpadD" : "DOWN",
+            "dpadR" : "RIGHT",
+            "A" : "Pointer",
+            "B" : "Middle",
+            "X" : "Ring",
+            "Y" : "Pinky",
+            "R1" : "Shift_Pointer",
+            "R2" : "Shift_Middle",
+            "L1" : "Shift_Ring",
+            "L2" : "Shift_Pinky",
+            "start" : "NoGest",
+            "select" : "NoGest",
+            "R3" : "NoGest",
+            "L3" : "NoGest"
+        }
+
+        # Timer loop
+        self.timer = QTimer()
+        self.timer.timeout.connect(self.update_frame)
+        self.timer.start(30)
+
+    def resizeEvent(self, event):
+        w = max(event.size().width(), self.minimumWidth())
+        h = int(w / self.aspect_ratio)
+
+        if h < self.minimumHeight():
+            h = self.minimumHeight()
+            w = int(h * self.aspect_ratio)
+        
+        Qt.KeepAspectRatio
+        self.resize(w, h)
+        
+        self.video_label.setGeometry(self.rect())
+        self.configMenu.setGeometry(self.rect())
+        self.configMenu_btn.move(self.width() - 130, 10)
+        self.sliderMenu.setGeometry(self.rect())
+        self.sliderMenu_btn.move(10, 10)
+
+
+    def update_frame(self):
+        ret, frame = self.cap.read()
+        if not ret:
+            return
+        frame = cv2.flip(frame, 1)
+        
+        if self.configMenu.isVisible():
+            i=0
+            for b in self.buttons:
+                c=self.dropdowns[i].currentText()
+                if i<4:
+                    self.gc.setDirInput(i, c)
+                else:
+                    self.gc.setInput(b, c)
+                i+=1
+        
         rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
         timestamp_ms = int(time.time() * 1000)
-        landmarker.detect_async(mp_image, timestamp_ms)
+        
+        h, w, ch = frame.shape
+        (cx, cy) = (w // 2, h // 2)
+        
+        circle_radius = self.cr
+        
+        colors = [(200, 0, 0), (0, 0, 200), (200, 0, 0), (0, 0, 200)]
+        
+        cv2.circle(frame, (cx, cy), circle_radius, (255, 255, 255), 2)
+        shift=-math.pi/6
+        alpha=0.3
+        sections = []
+        for i in range(4):
+            
+            angle1 = math.pi/4 + i*math.pi/2
+            angle2 = 3*math.pi/4 + i*math.pi/2
+            
+            # Point on circle edge
+            x_edge1 = int(cx + circle_radius * math.cos(angle1))
+            y_edge1 = int(cy + circle_radius * math.sin(angle1))
+            
+            x_edge2 = int(cx + circle_radius * math.cos(angle2))
+            y_edge2 = int(cy + circle_radius * math.sin(angle2))
+
+            # End of line (extend outward)
+            x_end1 = int(x_edge1 + 1500 * math.cos(angle1+shift))
+            y_end1 = int(y_edge1 + 1500 * math.sin(angle1+shift))
+            
+            x_end2 = int(x_edge2 + 1500 * math.cos(angle2-shift))
+            y_end2 = int(y_edge2 + 1500 * math.sin(angle2-shift))
+                
+            # Draw line
+            cv2.line(frame, (x_edge1, y_edge1), (x_end1, y_end1), colors[i], 2)
+            cv2.line(frame, (x_edge2, y_edge2), (x_end2, y_end2), colors[i], 2)
+            
+            pts = np.array([
+                [x_edge1, y_edge1],
+                [x_end1, y_end1],
+                [x_end2, y_end2],
+                [x_edge2, y_edge2],
+            ], np.int32)
+            sections.append(pts)
+        
+        self.landmarker.detect_async(mp_image, timestamp_ms)
+
+        global latest_result
 
         if latest_result and latest_result.hand_landmarks:
-            h, w, _ = frame.shape
 
             for hand_landmarks in latest_result.hand_landmarks:
                 landmark_vector = []
 
-                #normalize
                 wrist = hand_landmarks[0]
                 for lm in hand_landmarks:
                     landmark_vector.extend([
@@ -87,44 +326,175 @@ with HandLandmarker.create_from_options(options) as landmarker:
                         lm.y - wrist.y,
                         lm.z - wrist.z
                     ])
-
-                if frame_count % 10 == 0:
                 
-                    prediction = test_random_forest.predict([landmark_vector])[0]
+                x=int((hand_landmarks[9].x)*w)
+                y=int((hand_landmarks[9].y)*h)
+                wx=x-cx
+                wy=y-cy
+                dist= math.sqrt(wx*wx+wy*wy)
                 
-                    #get precentages for predcition
-                    prob = test_random_forest.predict_proba([landmark_vector])[0]
-                    confidence = max(prob)
-                    print(prob)
-                    if confidence >= 0.3:
-                        fprediction = prediction
+                
+                if dist<circle_radius:
+                    self.gc.releaseDpad()
+                    overlay = frame.copy()
+                    cv2.circle(overlay, (cx, cy), circle_radius, (255,255,255), -1)
+                    frame = cv2.addWeighted(overlay, alpha, frame, 1 - alpha, 0)
+                else:
+                    overlay = frame.copy()
+                    outD= cv2.pointPolygonTest(sections[0], (x, y), False)
+                    outL= cv2.pointPolygonTest(sections[1], (x, y), False)
+                    outU= cv2.pointPolygonTest(sections[2], (x, y), False)
+                    outR= cv2.pointPolygonTest(sections[3], (x, y), False)
+                    
+                    if outD>=0:
+                        self.gc.pressBTInputs(self.gc.directInputs[0])
+                        cv2.fillPoly(overlay, [sections[0]], colors[0])
+                        cv2.circle(overlay, (cx, cy), circle_radius, (0,0,0), -1)
+                        frame = cv2.addWeighted(overlay, alpha, frame, 1 - alpha, 0)
                     else:
-                        fprediction = "none"
+                        self.gc.releaseBTInputs(self.gc.directInputs[0])
+                    
+                    if outL>=0:
+                        self.gc.pressBTInputs(self.gc.directInputs[1])
+                        cv2.fillPoly(overlay, [sections[1]], colors[1])
+                        cv2.circle(overlay, (cx, cy), circle_radius, (0,0,0), -1)
+                        frame = cv2.addWeighted(overlay, alpha, frame, 1 - alpha, 0)
+                    else:
+                        self.gc.releaseBTInputs(self.gc.directInputs[1])
+                    
+                    if outU>=0:
+                        self.gc.pressBTInputs(self.gc.directInputs[2])
+                        cv2.fillPoly(overlay, [sections[2]], colors[2])
+                        cv2.circle(overlay, (cx, cy), circle_radius, (0,0,0), -1)
+                        frame = cv2.addWeighted(overlay, alpha, frame, 1 - alpha, 0)
+                    else:
+                        self.gc.releaseBTInputs(self.gc.directInputs[2])
+                        
+                    if outR>=0:
+                        self.gc.pressBTInputs(self.gc.directInputs[3])
+                        cv2.fillPoly(overlay, [sections[3]], colors[3])
+                        cv2.circle(overlay, (cx, cy), circle_radius, (0,0,0), -1)
+                        frame = cv2.addWeighted(overlay, alpha, frame, 1 - alpha, 0)
+                    else:
+                        self.gc.releaseBTInputs(self.gc.directInputs[3])
+                    
+                    
+                
+                prediction = test_random_forest.predict([landmark_vector])[0]
+                prob = test_random_forest.predict_proba([landmark_vector])[0]
+                confidence = max(prob)
+                print(prob)
+                fprediction = prediction if confidence >= 0.5 else "none"
                 print(fprediction)
-                frame_count += 1
-
+                # Draw landmarks
                 for lm in hand_landmarks:
                     x_px = int(lm.x * w)
                     y_px = int(lm.y * h)
                     cv2.circle(frame, (x_px, y_px), 5, (0,255,0), -1)
 
-                for start_idx, end_idx in HAND_CONNECTIONS:
+                for s, e in HAND_CONNECTIONS:
                     cv2.line(frame,
-                             (int(hand_landmarks[start_idx].x * w), int(hand_landmarks[start_idx].y * h)),
-                             (int(hand_landmarks[end_idx].x * w), int(hand_landmarks[end_idx].y * h)),
-                             (255,0,0), 2)
+                        (int(hand_landmarks[s].x * w), int(hand_landmarks[s].y * h)),
+                        (int(hand_landmarks[e].x * w), int(hand_landmarks[e].y * h)),
+                        (255,0,0), 2)
 
-                controller(fprediction)
+                pointer=int(hand_landmarks[8].y*h)>int(hand_landmarks[5].y*h)
+                middle=int(hand_landmarks[12].y*h)>int(hand_landmarks[9].y*h)
+                ring=int(hand_landmarks[16].y*h)>int(hand_landmarks[13].y*h)
+                pinky=int(hand_landmarks[20].y*h)>int(hand_landmarks[17].y*h)
+                thumbShift=(int(hand_landmarks[5].x*w)<int(hand_landmarks[9].x*w) and int(hand_landmarks[4].x*w)>int(hand_landmarks[2].x*w)) or (int(hand_landmarks[5].x*w)>int(hand_landmarks[9].x*w) and int(hand_landmarks[4].x*w)<int(hand_landmarks[2].x*w))
                 
-                cv2.putText(frame,f"Prediction: {fprediction}",(0, 50),cv2.FONT_HERSHEY_SIMPLEX,1,(0,255,0),1, cv2.LINE_AA)
+                if thumbShift:
+                    if pointer:
+                        self.gc.pressBTInputs("R1")
+                    else:
+                        self.gc.releaseBTInputs("R1")
+                    if middle:
+                        self.gc.pressBTInputs("R2")
+                    else:
+                        self.gc.releaseBTInputs("R2")
+                    if ring:
+                        self.gc.pressBTInputs("L1")
+                    else:
+                        self.gc.releaseBTInputs("L1")
+                    if pinky:
+                        self.gc.pressBTInputs("L2")
+                    else:
+                        self.gc.releaseBTInputs("L2")
+                else:
+                    if pointer:
+                        self.gc.pressBTInputs("A")
+                    else:
+                        self.gc.releaseBTInputs("A")
+                    if middle:
+                        self.gc.pressBTInputs("B")
+                    else:
+                        self.gc.releaseBTInputs("B")
+                    if ring:
+                        self.gc.pressBTInputs("X")
+                    else:
+                        self.gc.releaseBTInputs("X")
+                    if pinky:
+                        self.gc.pressBTInputs("Y")
+                    else:
+                        self.gc.releaseBTInputs("Y")
+                
+
+                # self.inputs(fprediction)
+                # cv2.putText(frame, f"{fprediction} ({confidence:.2f}), Input", (10, 40), cv2.FONT_HERSHEY_SIMPLEX, 1, (0,0,0), 2)
         else:
-            g.clear()
+            self.gc.clear()
 
-        cv2.imshow("Gesture Test", frame)
+        # Convert to Qt image
+        frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        qt_img = QImage(frame.data, w, h, ch*w, QImage.Format_RGB888)
+        self.video_label.setPixmap(QPixmap.fromImage(qt_img))
+    
+        
+    def inputs(self, gest):
+        Thread(target=self.gc.BTInputs("A", gest))
+        Thread(target=self.gc.BTInputs("B", gest))
+        Thread(target=self.gc.BTInputs("X", gest))
+        Thread(target=self.gc.BTInputs("Y", gest))
+        Thread(target=self.gc.BTInputs("R1", gest))
+        Thread(target=self.gc.BTInputs("R2", gest))
+        Thread(target=self.gc.BTInputs("L1", gest))
+        Thread(target=self.gc.BTInputs("L2", gest))
+        Thread(target=self.gc.BTInputs("start", gest))
+        Thread(target=self.gc.BTInputs("select", gest))
+        Thread(target=self.gc.BTInputs("R3", gest))
+        Thread(target=self.gc.BTInputs("L3", gest))
 
-        key = cv2.waitKey(1) & 0xFF
-        if key == 27:  # ESC to exit
-            break
+    def show_menu(self):
+        self.configMenu.show()
+        self.configMenu_btn.hide()
+        self.sliderMenu_btn.hide()
+    
+    def show_slider_menu(self):
+        self.sliderMenu.show()
+        self.sliderMenu_btn.hide()
+        self.configMenu_btn.hide()
+    
+    def close_config_menu(self):
+        self.configMenu.hide()
+        self.configMenu_btn.show()
+        self.sliderMenu_btn.show()
+    
+    def update_radius(self, value):
+        self.cr = value
+        
+    def close_slider_menu(self):
+        self.sliderMenu.hide()
+        self.configMenu_btn.show()
+        self.sliderMenu_btn.show()
 
-cap.release()
-cv2.destroyAllWindows()
+    def closeEvent(self, event):
+        self.cap.release()
+        self.landmarker.close()
+        event.accept()
+
+
+app = QApplication(sys.argv)
+window = App()
+window.show()
+sys.exit(app.exec_())

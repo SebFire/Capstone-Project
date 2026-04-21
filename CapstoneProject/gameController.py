@@ -101,10 +101,10 @@ class Controller():
             "L3" : self.releaseButton
         }
      
-    def setcInput(self, button, ges):
+    def setInput(self, button, ges):
         self.buttons[button] = ges
     
-    def setDirInputs(self, direc, inp):
+    def setDirInput(self, direc, inp):
         self.directInputs[direc] = inp
         
     def getController(self):

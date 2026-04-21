@@ -206,7 +206,24 @@ class App(QWidget):
         
         self.sliderMenu.setLayout(menu_layout)
         
-        
+        self.fingButton = {
+            "dpadL" : "LEFT",
+            "dpadU" : "UP",
+            "dpadD" : "DOWN",
+            "dpadR" : "RIGHT",
+            "A" : "Pointer",
+            "B" : "Middle",
+            "X" : "Ring",
+            "Y" : "Pinky",
+            "R1" : "Shift_Pointer",
+            "R2" : "Shift_Middle",
+            "L1" : "Shift_Ring",
+            "L2" : "Shift_Pinky",
+            "start" : "NoGest",
+            "select" : "NoGest",
+            "R3" : "NoGest",
+            "L3" : "NoGest"
+        }
 
         # Timer loop
         self.timer = QTimer()
@@ -381,9 +398,50 @@ class App(QWidget):
                         (int(hand_landmarks[e].x * w), int(hand_landmarks[e].y * h)),
                         (255,0,0), 2)
 
-                self.inputs(fprediction)
+                pointer=int(hand_landmarks[8].y*h)>int(hand_landmarks[5].y*h)
+                middle=int(hand_landmarks[12].y*h)>int(hand_landmarks[9].y*h)
+                ring=int(hand_landmarks[16].y*h)>int(hand_landmarks[13].y*h)
+                pinky=int(hand_landmarks[20].y*h)>int(hand_landmarks[17].y*h)
+                thumbShift=(int(hand_landmarks[5].x*w)<int(hand_landmarks[9].x*w) and int(hand_landmarks[4].x*w)>int(hand_landmarks[2].x*w)) or (int(hand_landmarks[5].x*w)>int(hand_landmarks[9].x*w) and int(hand_landmarks[4].x*w)<int(hand_landmarks[2].x*w))
+                
+                if thumbShift:
+                    if pointer:
+                        self.gc.pressBTInputs("R1")
+                    else:
+                        self.gc.releaseBTInputs("R1")
+                    if middle:
+                        self.gc.pressBTInputs("R2")
+                    else:
+                        self.gc.releaseBTInputs("R2")
+                    if ring:
+                        self.gc.pressBTInputs("L1")
+                    else:
+                        self.gc.releaseBTInputs("L1")
+                    if pinky:
+                        self.gc.pressBTInputs("L2")
+                    else:
+                        self.gc.releaseBTInputs("L2")
+                else:
+                    if pointer:
+                        self.gc.pressBTInputs("A")
+                    else:
+                        self.gc.releaseBTInputs("A")
+                    if middle:
+                        self.gc.pressBTInputs("B")
+                    else:
+                        self.gc.releaseBTInputs("B")
+                    if ring:
+                        self.gc.pressBTInputs("X")
+                    else:
+                        self.gc.releaseBTInputs("X")
+                    if pinky:
+                        self.gc.pressBTInputs("Y")
+                    else:
+                        self.gc.releaseBTInputs("Y")
+                
 
-                cv2.putText(frame, f"{fprediction} ({confidence:.2f}), Input", (10, 40), cv2.FONT_HERSHEY_SIMPLEX, 1, (0,0,0), 2)
+                # self.inputs(fprediction)
+                # cv2.putText(frame, f"{fprediction} ({confidence:.2f}), Input", (10, 40), cv2.FONT_HERSHEY_SIMPLEX, 1, (0,0,0), 2)
         else:
             self.gc.clear()
 

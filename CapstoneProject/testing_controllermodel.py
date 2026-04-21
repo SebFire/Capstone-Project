@@ -62,7 +62,7 @@ class App(QWidget):
         width = self.cap.get(cv2.CAP_PROP_FRAME_WIDTH)
         height = self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
         self.aspect_ratio = width / height
-        min_width = 700
+        min_width = 1000
         min_height = int(min_width / self.aspect_ratio)
         self.setMinimumSize(min_width, min_height)
         
@@ -118,19 +118,20 @@ class App(QWidget):
         def create_cell(name, color, i):
             cell = QWidget()
             cell.setStyleSheet(f"background-color: {color}; border-radius: 10px;")
-            cell.setMaximumSize(200, 150)
+            cell.setMaximumSize(250, 200)
             layout = QVBoxLayout()
             label = QLabel(name)
             label.setStyleSheet("font-size: 30px;")
             label.setAlignment(Qt.AlignCenter)
             
             dropdown = QComboBox()
-            dropdown.addItems(self.gestures)
+            dropdown.addItems(self.buttons)
             dropdown.setStyleSheet("""
                 QComboBox {
                     font-size: 20px;
                     background-color: rgba(255,255,255,50);
                     min-height: 40px;
+                    min-width: 100px;
                 }
             """)
             dropdown.setCurrentIndex(i)
@@ -146,12 +147,12 @@ class App(QWidget):
 
         colors = ["#FF6B6B", "#FF6B6B", "#FF6B6B", "#FF6B6B", "#6BCB77", "#6BCB77", "#6BCB77", "#6BCB77", "#4D96FF", "#4D96FF", "#4D96FF", "#4D96FF", "#CD6EEA", "#CD6EEA", "#CD6EEA", "#CD6EEA"]
         self.buttons = ["dpadD", "dpadL", "dpadU", "dpadR", "A", "B", "X", "Y", "R1", "R2", "L1", "L2", "start", "select", "L3", "R3"]
-        self.gestures = ["DOWN", "LEFT", "UP", "RIGHT", "Thumb_Up", "Thumb_Down", "Victory", "ILoveYou", "Point_Up", "Point_Down", "Open_Palm", "None"]
+        self.gestures = ["DOWN", "LEFT", "UP", "RIGHT", "Pointer", "Middle", "Ring", "Pinky", "Shift_Pointer", "Shift_Middle", "Shift_Ring", "Shift_Pinky", "Thumb_Up", "Thumb_Down", "None", "None"]
 
         index = 0
         for r in range(4):
             for c in range(4):
-                cell, dd = create_cell(self.buttons[index], colors[index], index)
+                cell, dd = create_cell(self.gestures[index], colors[index], index)
                 grid.addWidget(cell, r, c)
                 self.dropdowns.append(dd)
                 index += 1
@@ -207,22 +208,22 @@ class App(QWidget):
         self.sliderMenu.setLayout(menu_layout)
         
         self.fingButton = {
-            "dpadL" : "LEFT",
-            "dpadU" : "UP",
-            "dpadD" : "DOWN",
-            "dpadR" : "RIGHT",
-            "A" : "Pointer",
-            "B" : "Middle",
-            "X" : "Ring",
-            "Y" : "Pinky",
-            "R1" : "Shift_Pointer",
-            "R2" : "Shift_Middle",
-            "L1" : "Shift_Ring",
-            "L2" : "Shift_Pinky",
-            "start" : "NoGest",
-            "select" : "NoGest",
-            "R3" : "NoGest",
-            "L3" : "NoGest"
+            "LEFT" : "dpadL",
+            "UP" : "dpadU",
+            "DOWN" : "dpadD",
+            "RIGHT" : "dpadR",
+            "Pointer" : "A",
+            "Middle" : "B",
+            "Ring" : "X",
+            "Pinky" : "Y",
+            "Shift_Pointer" : "R1",
+            "Shift_Middle" : "R2",
+            "Shift_Ring" : "L1",
+            "Shift_Pinky" : "L2",
+            "Thumb_Up" : "start",
+            "Thumb_Down" : "select",
+            "None" : "R3",
+            "None" : "L3"
         }
 
         # Timer loop
@@ -256,12 +257,8 @@ class App(QWidget):
         
         if self.configMenu.isVisible():
             i=0
-            for b in self.buttons:
-                c=self.dropdowns[i].currentText()
-                if i<4:
-                    self.gc.setDirInput(i, c)
-                else:
-                    self.gc.setInput(b, c)
+            for g in self.gestures:
+                self.fingButton[g] = self.dropdowns[i].currentText()
                 i+=1
         
         rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
@@ -347,36 +344,36 @@ class App(QWidget):
                     outR= cv2.pointPolygonTest(sections[3], (x, y), False)
                     
                     if outD>=0:
-                        self.gc.pressBTInputs(self.gc.directInputs[0])
+                        self.gc.pressBTInputs(self.fingButton["DOWN"])
                         cv2.fillPoly(overlay, [sections[0]], colors[0])
                         cv2.circle(overlay, (cx, cy), circle_radius, (0,0,0), -1)
                         frame = cv2.addWeighted(overlay, alpha, frame, 1 - alpha, 0)
                     else:
-                        self.gc.releaseBTInputs(self.gc.directInputs[0])
+                        self.gc.releaseBTInputs(self.fingButton["DOWN"])
                     
                     if outL>=0:
-                        self.gc.pressBTInputs(self.gc.directInputs[1])
+                        self.gc.pressBTInputs(self.fingButton["LEFT"])
                         cv2.fillPoly(overlay, [sections[1]], colors[1])
                         cv2.circle(overlay, (cx, cy), circle_radius, (0,0,0), -1)
                         frame = cv2.addWeighted(overlay, alpha, frame, 1 - alpha, 0)
                     else:
-                        self.gc.releaseBTInputs(self.gc.directInputs[1])
+                        self.gc.releaseBTInputs(self.fingButton["LEFT"])
                     
                     if outU>=0:
-                        self.gc.pressBTInputs(self.gc.directInputs[2])
+                        self.gc.pressBTInputs(self.fingButton["UP"])
                         cv2.fillPoly(overlay, [sections[2]], colors[2])
                         cv2.circle(overlay, (cx, cy), circle_radius, (0,0,0), -1)
                         frame = cv2.addWeighted(overlay, alpha, frame, 1 - alpha, 0)
                     else:
-                        self.gc.releaseBTInputs(self.gc.directInputs[2])
+                        self.gc.releaseBTInputs(self.fingButton["UP"])
                         
                     if outR>=0:
-                        self.gc.pressBTInputs(self.gc.directInputs[3])
+                        self.gc.pressBTInputs(self.fingButton["RIGHT"])
                         cv2.fillPoly(overlay, [sections[3]], colors[3])
                         cv2.circle(overlay, (cx, cy), circle_radius, (0,0,0), -1)
                         frame = cv2.addWeighted(overlay, alpha, frame, 1 - alpha, 0)
                     else:
-                        self.gc.releaseBTInputs(self.gc.directInputs[3])
+                        self.gc.releaseBTInputs(self.fingButton["RIGHT"])
                     
                     
                 
@@ -406,42 +403,49 @@ class App(QWidget):
                 
                 if thumbShift:
                     if pointer:
-                        self.gc.pressBTInputs("R1")
+                        self.gc.pressBTInputs(self.fingButton["Shift_Pointer"])
                     else:
-                        self.gc.releaseBTInputs("R1")
+                        self.gc.releaseBTInputs(self.fingButton["Shift_Pointer"])
                     if middle:
-                        self.gc.pressBTInputs("R2")
+                        self.gc.pressBTInputs(self.fingButton["Shift_Middle"])
                     else:
-                        self.gc.releaseBTInputs("R2")
+                        self.gc.releaseBTInputs(self.fingButton["Shift_Middle"])
                     if ring:
-                        self.gc.pressBTInputs("L1")
+                        self.gc.pressBTInputs(self.fingButton["Shift_Ring"])
                     else:
-                        self.gc.releaseBTInputs("L1")
+                        self.gc.releaseBTInputs(self.fingButton["Shift_Ring"])
                     if pinky:
-                        self.gc.pressBTInputs("L2")
+                        self.gc.pressBTInputs(self.fingButton["Shift_Pinky"])
                     else:
-                        self.gc.releaseBTInputs("L2")
+                        self.gc.releaseBTInputs(self.fingButton["Shift_Pinky"])
+                    self.gc.releaseBTInputs(self.fingButton["Pointer"])
+                    self.gc.releaseBTInputs(self.fingButton["Middle"])
+                    self.gc.releaseBTInputs(self.fingButton["Ring"])
+                    self.gc.releaseBTInputs(self.fingButton["Pinky"])
                 else:
                     if pointer:
-                        self.gc.pressBTInputs("A")
+                        self.gc.pressBTInputs(self.fingButton["Pointer"])
                     else:
-                        self.gc.releaseBTInputs("A")
+                        self.gc.releaseBTInputs(self.fingButton["Pointer"])
                     if middle:
-                        self.gc.pressBTInputs("B")
+                        self.gc.pressBTInputs(self.fingButton["Middle"])
                     else:
-                        self.gc.releaseBTInputs("B")
+                        self.gc.releaseBTInputs(self.fingButton["Middle"])
                     if ring:
-                        self.gc.pressBTInputs("X")
+                        self.gc.pressBTInputs(self.fingButton["Ring"])
                     else:
-                        self.gc.releaseBTInputs("X")
+                        self.gc.releaseBTInputs(self.fingButton["Ring"])
                     if pinky:
-                        self.gc.pressBTInputs("Y")
+                        self.gc.pressBTInputs(self.fingButton["Pinky"])
                     else:
-                        self.gc.releaseBTInputs("Y")
-                
+                        self.gc.releaseBTInputs(self.fingButton["Pinky"])
+                    self.gc.releaseBTInputs(self.fingButton["Shift_Pointer"])
+                    self.gc.releaseBTInputs(self.fingButton["Shift_Middle"])
+                    self.gc.releaseBTInputs(self.fingButton["Shift_Ring"])
+                    self.gc.releaseBTInputs(self.fingButton["Shift_Pinky"])
 
                 # self.inputs(fprediction)
-                # cv2.putText(frame, f"{fprediction} ({confidence:.2f}), Input", (10, 40), cv2.FONT_HERSHEY_SIMPLEX, 1, (0,0,0), 2)
+                cv2.putText(frame, f"{fprediction} ({confidence:.2f})", (10, 40), cv2.FONT_HERSHEY_SIMPLEX, 1, (0,0,0), 2)
         else:
             self.gc.clear()
 

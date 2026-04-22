@@ -414,50 +414,61 @@ class App(QWidget):
                     ring=int(keypoints[16][1])>int(keypoints[13][1])
                     pinky=int(keypoints[20][1])>int(keypoints[17][1])
                     thumbShift=(int(keypoints[5][0])<int(keypoints[9][0]) and int(keypoints[4][0])>int(keypoints[2][0])) or (int(keypoints[5][0])>int(keypoints[9][0]) and int(keypoints[4][0])<int(keypoints[2][0]))
-                    gest=int(keypoints[20][1])>int(keypoints[17][1])
+                    gest=int(keypoints[5][1])>int(keypoints[0][1]) or int(keypoints[17][1])>int(keypoints[0][1])
                     
-                    if thumbShift:
-                        if pointer:
-                            self.gc.pressBTInputs(self.fingButton["Shift_Pointer"])
+                    if gest:
+                        print("YEGFYEFGEYIFB")
+                        if self.fprediction=="Thumb_Up":
+                            self.gc.pressBTInputs(self.fingButton["Thumb_Up"])
                         else:
-                            self.gc.releaseBTInputs(self.fingButton["Shift_Pointer"])
-                        if middle:
-                            self.gc.pressBTInputs(self.fingButton["Shift_Middle"])
+                            self.gc.releaseBTInputs(self.fingButton["Thumb_Up"])
+                        if self.fprediction=="Thumb_Down":
+                            self.gc.pressBTInputs(self.fingButton["Thumb_Down"])
                         else:
-                            self.gc.releaseBTInputs(self.fingButton["Shift_Middle"])
-                        if ring:
-                            self.gc.pressBTInputs(self.fingButton["Shift_Ring"])
-                        else:
-                            self.gc.releaseBTInputs(self.fingButton["Shift_Ring"])
-                        if pinky:
-                            self.gc.pressBTInputs(self.fingButton["Shift_Pinky"])
-                        else:
-                            self.gc.releaseBTInputs(self.fingButton["Shift_Pinky"])
-                        self.gc.releaseBTInputs(self.fingButton["Pointer"])
-                        self.gc.releaseBTInputs(self.fingButton["Middle"])
-                        self.gc.releaseBTInputs(self.fingButton["Ring"])
-                        self.gc.releaseBTInputs(self.fingButton["Pinky"])
+                            self.gc.releaseBTInputs(self.fingButton["Thumb_Down"])
                     else:
-                        if pointer:
-                            self.gc.pressBTInputs(self.fingButton["Pointer"])
-                        else:
+                        if thumbShift:
+                            if pointer:
+                                self.gc.pressBTInputs(self.fingButton["Shift_Pointer"])
+                            else:
+                                self.gc.releaseBTInputs(self.fingButton["Shift_Pointer"])
+                            if middle:
+                                self.gc.pressBTInputs(self.fingButton["Shift_Middle"])
+                            else:
+                                self.gc.releaseBTInputs(self.fingButton["Shift_Middle"])
+                            if ring:
+                                self.gc.pressBTInputs(self.fingButton["Shift_Ring"])
+                            else:
+                                self.gc.releaseBTInputs(self.fingButton["Shift_Ring"])
+                            if pinky:
+                                self.gc.pressBTInputs(self.fingButton["Shift_Pinky"])
+                            else:
+                                self.gc.releaseBTInputs(self.fingButton["Shift_Pinky"])
                             self.gc.releaseBTInputs(self.fingButton["Pointer"])
-                        if middle:
-                            self.gc.pressBTInputs(self.fingButton["Middle"])
-                        else:
                             self.gc.releaseBTInputs(self.fingButton["Middle"])
-                        if ring:
-                            self.gc.pressBTInputs(self.fingButton["Ring"])
-                        else:
                             self.gc.releaseBTInputs(self.fingButton["Ring"])
-                        if pinky:
-                            self.gc.pressBTInputs(self.fingButton["Pinky"])
-                        else:
                             self.gc.releaseBTInputs(self.fingButton["Pinky"])
-                        self.gc.releaseBTInputs(self.fingButton["Shift_Pointer"])
-                        self.gc.releaseBTInputs(self.fingButton["Shift_Middle"])
-                        self.gc.releaseBTInputs(self.fingButton["Shift_Ring"])
-                        self.gc.releaseBTInputs(self.fingButton["Shift_Pinky"])
+                        else:
+                            if pointer:
+                                self.gc.pressBTInputs(self.fingButton["Pointer"])
+                            else:
+                                self.gc.releaseBTInputs(self.fingButton["Pointer"])
+                            if middle:
+                                self.gc.pressBTInputs(self.fingButton["Middle"])
+                            else:
+                                self.gc.releaseBTInputs(self.fingButton["Middle"])
+                            if ring:
+                                self.gc.pressBTInputs(self.fingButton["Ring"])
+                            else:
+                                self.gc.releaseBTInputs(self.fingButton["Ring"])
+                            if pinky:
+                                self.gc.pressBTInputs(self.fingButton["Pinky"])
+                            else:
+                                self.gc.releaseBTInputs(self.fingButton["Pinky"])
+                            self.gc.releaseBTInputs(self.fingButton["Shift_Pointer"])
+                            self.gc.releaseBTInputs(self.fingButton["Shift_Middle"])
+                            self.gc.releaseBTInputs(self.fingButton["Shift_Ring"])
+                            self.gc.releaseBTInputs(self.fingButton["Shift_Pinky"])
                 else:
                     self.gc.clear()
 

@@ -40,9 +40,9 @@ x_train, x_val, y_train, y_val = train_test_split(x_train, y_train, test_size=0.
 
 n_random_forest = RandomForestClassifier(   
     max_depth = None,
-    max_features="log2",     
+    max_features="sqrt",     
     min_samples_leaf=1,  
-    n_estimators=400,    
+    n_estimators=300,    
     class_weight="balanced",
     random_state=42,
     n_jobs=1             

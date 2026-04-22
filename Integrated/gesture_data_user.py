@@ -99,17 +99,15 @@ while cap.isOpened():
  
     key = cv2.waitKey(1) & 0xFF
  
-    if   key == ord('a'): current_label = "Open_Palm"
-    elif key == ord('b'): current_label = "Closed_Fist"
-    elif key == ord('c'): current_label = "Thumbs_Up"
-    elif key == ord('d'): current_label = "Thumbs_Down"
-    elif key == ord('e'): current_label = "IndMid"
-    elif key == ord('f'): current_label = "RingPink"
-    elif key == ord('g'): current_label = "IndRing"
-    elif key == ord('h'): current_label = "Index"
-    elif key == ord('i'): current_label = "Middle"
-    elif key == ord('j'): current_label = "Ring"
-    elif key == ord('k'): current_label = "Pinky"
+    if key == ord('a'): current_label = "Thumbs_Up"
+    elif key == ord('b'): current_label = "Thumbs_Down"
+    elif key == ord('c'): current_label = "var1"
+    elif key == ord('d'): current_label = "var2"
+    elif key == ord('e'): current_label = "var3"
+    elif key == ord('f'): current_label = "Index"
+    elif key == ord('g'): current_label = "Middle"
+    elif key == ord('h'): current_label = "Ring"
+    elif key == ord('i'): current_label = "Pinky"
     elif key == ord('n'): current_label = "None"
     elif key == 27: break  # ESC to quit
  

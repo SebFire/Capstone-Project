@@ -42,7 +42,7 @@ file_path = f"user{next_number}.csv"
 print(f"Saving to: {file_path}")
  
 # Webcam
-cap = cv2.VideoCapture(0, cv2.CAP_AVFOUNDATION)
+cap = cv2.VideoCapture(0)
  
 while cap.isOpened():
  
@@ -101,11 +101,11 @@ while cap.isOpened():
  
     if   key == ord('a'): current_label = "Open_Palm"
     elif key == ord('b'): current_label = "Closed_Fist"
-    elif key == ord('c'): current_label = "Thums_Up"
-    elif key == ord('d'): current_label = "Thums_Down"
-    elif key == ord('e'): current_label = "var1"
-    elif key == ord('f'): current_label = "var2"
-    elif key == ord('g'): current_label = "var3"
+    elif key == ord('c'): current_label = "Thumbs_Up"
+    elif key == ord('d'): current_label = "Thumbs_Down"
+    elif key == ord('e'): current_label = "IndMid"
+    elif key == ord('f'): current_label = "RingPink"
+    elif key == ord('g'): current_label = "IndRing"
     elif key == ord('h'): current_label = "Index"
     elif key == ord('i'): current_label = "Middle"
     elif key == ord('j'): current_label = "Ring"

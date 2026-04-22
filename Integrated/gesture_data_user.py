@@ -99,7 +99,7 @@ while cap.isOpened():
  
     key = cv2.waitKey(1) & 0xFF
  
-    if   key == ord('a'): current_label = "Thumbs_Up"
+    if key == ord('a'): current_label = "Thumbs_Up"
     elif key == ord('b'): current_label = "Thumbs_Down"
     elif key == ord('c'): current_label = "var1"
     elif key == ord('d'): current_label = "var2"

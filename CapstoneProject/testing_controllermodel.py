@@ -417,15 +417,22 @@ class App(QWidget):
                     gest=int(keypoints[5][1])>int(keypoints[0][1]) or int(keypoints[17][1])>int(keypoints[0][1])
                     
                     if gest:
-                        print("YEGFYEFGEYIFB")
-                        if self.fprediction=="Thumb_Up":
+                        if self.fprediction=="Thumbs_Up":
                             self.gc.pressBTInputs(self.fingButton["Thumb_Up"])
                         else:
                             self.gc.releaseBTInputs(self.fingButton["Thumb_Up"])
-                        if self.fprediction=="Thumb_Down":
+                        if self.fprediction=="Thumbs_Down":
                             self.gc.pressBTInputs(self.fingButton["Thumb_Down"])
                         else:
                             self.gc.releaseBTInputs(self.fingButton["Thumb_Down"])
+                        self.gc.releaseBTInputs(self.fingButton["Pointer"])
+                        self.gc.releaseBTInputs(self.fingButton["Middle"])
+                        self.gc.releaseBTInputs(self.fingButton["Ring"])
+                        self.gc.releaseBTInputs(self.fingButton["Pinky"])
+                        self.gc.releaseBTInputs(self.fingButton["Shift_Pointer"])
+                        self.gc.releaseBTInputs(self.fingButton["Shift_Middle"])
+                        self.gc.releaseBTInputs(self.fingButton["Shift_Ring"])
+                        self.gc.releaseBTInputs(self.fingButton["Shift_Pinky"])
                     else:
                         if thumbShift:
                             if pointer:

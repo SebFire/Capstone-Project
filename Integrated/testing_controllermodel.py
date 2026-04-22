@@ -7,6 +7,7 @@ import mediapipe as mp
 from mediapipe.tasks.python import vision
 from mediapipe.tasks import python
 import joblib
+from ultralytics import YOLO
 from threading import Thread
 import gameController
 from PyQt5.QtWidgets import (
@@ -18,17 +19,21 @@ from PyQt5.QtCore import QTimer, Qt
 from PyQt5.QtWidgets import QGridLayout, QSlider
 
 
-
 # Load trained model
 test_random_forest = joblib.load("gesture_random_forest.pkl")
 
-# MediaPipe setup
-BaseOptions = python.BaseOptions
-HandLandmarker = vision.HandLandmarker
-HandLandmarkerOptions = vision.HandLandmarkerOptions
-VisionRunningMode = vision.RunningMode
+# # MediaPipe setup
+# BaseOptions = python.BaseOptions
+# HandLandmarker = vision.HandLandmarker
+# HandLandmarkerOptions = vision.HandLandmarkerOptions
+# VisionRunningMode = vision.RunningMode
 
-latest_result = None
+# latest_result = None
+
+model = YOLO("best.pt")
+
+
+EXPECTED_FEATURES = 63  # 21 keypoints × (x,y,z)
 
 HAND_CONNECTIONS = [
     (0,1),(1,2),(2,3),(3,4),
@@ -39,16 +44,16 @@ HAND_CONNECTIONS = [
     (0,17)
 ]
 
-def print_result(result, output_image, timestamp_ms):
-    global latest_result
-    latest_result = result
+# def print_result(result, output_image, timestamp_ms):
+#     global latest_result
+#     latest_result = result
 
-options = HandLandmarkerOptions(
-    base_options=BaseOptions(model_asset_path='hand_landmarker.task'),
-    running_mode=VisionRunningMode.LIVE_STREAM,
-    num_hands=1,
-    result_callback=print_result
-)
+# options = HandLandmarkerOptions(
+#     base_options=BaseOptions(model_asset_path='hand_landmarker.task'),
+#     running_mode=VisionRunningMode.LIVE_STREAM,
+#     num_hands=1,
+#     result_callback=print_result
+# )
 
 
 class App(QWidget):
@@ -62,13 +67,14 @@ class App(QWidget):
         width = self.cap.get(cv2.CAP_PROP_FRAME_WIDTH)
         height = self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
         self.aspect_ratio = width / height
-        min_width = 700
+        min_width = 1000
         min_height = int(min_width / self.aspect_ratio)
         self.setMinimumSize(min_width, min_height)
         
-        self.landmarker = HandLandmarker.create_from_options(options)
+        # self.landmarker = HandLandmarker.create_from_options(options)
         self.gc = gameController.Controller()
         self.frame_count = 0
+        self.fprediction = "none" 
 
         # Video display
         self.video_label = QLabel(self)
@@ -118,19 +124,20 @@ class App(QWidget):
         def create_cell(name, color, i):
             cell = QWidget()
             cell.setStyleSheet(f"background-color: {color}; border-radius: 10px;")
-            cell.setMaximumSize(200, 150)
+            cell.setMaximumSize(250, 200)
             layout = QVBoxLayout()
             label = QLabel(name)
             label.setStyleSheet("font-size: 30px;")
             label.setAlignment(Qt.AlignCenter)
             
             dropdown = QComboBox()
-            dropdown.addItems(self.gestures)
+            dropdown.addItems(self.buttons)
             dropdown.setStyleSheet("""
                 QComboBox {
                     font-size: 20px;
                     background-color: rgba(255,255,255,50);
                     min-height: 40px;
+                    min-width: 100px;
                 }
             """)
             dropdown.setCurrentIndex(i)
@@ -146,12 +153,12 @@ class App(QWidget):
 
         colors = ["#FF6B6B", "#FF6B6B", "#FF6B6B", "#FF6B6B", "#6BCB77", "#6BCB77", "#6BCB77", "#6BCB77", "#4D96FF", "#4D96FF", "#4D96FF", "#4D96FF", "#CD6EEA", "#CD6EEA", "#CD6EEA", "#CD6EEA"]
         self.buttons = ["dpadD", "dpadL", "dpadU", "dpadR", "A", "B", "X", "Y", "R1", "R2", "L1", "L2", "start", "select", "L3", "R3"]
-        self.gestures = ["DOWN", "LEFT", "UP", "RIGHT", "Thumb_Up", "Thumb_Down", "Victory", "ILoveYou", "Point_Up", "Point_Down", "Open_Palm", "None"]
+        self.gestures = ["DOWN", "LEFT", "UP", "RIGHT", "Pointer", "Middle", "Ring", "Pinky", "Shift_Pointer", "Shift_Middle", "Shift_Ring", "Shift_Pinky", "Thumb_Up", "Thumb_Down", "None", "None"]
 
         index = 0
         for r in range(4):
             for c in range(4):
-                cell, dd = create_cell(self.buttons[index], colors[index], index)
+                cell, dd = create_cell(self.gestures[index], colors[index], index)
                 grid.addWidget(cell, r, c)
                 self.dropdowns.append(dd)
                 index += 1
@@ -207,22 +214,22 @@ class App(QWidget):
         self.sliderMenu.setLayout(menu_layout)
         
         self.fingButton = {
-            "dpadL" : "LEFT",
-            "dpadU" : "UP",
-            "dpadD" : "DOWN",
-            "dpadR" : "RIGHT",
-            "A" : "Pointer",
-            "B" : "Middle",
-            "X" : "Ring",
-            "Y" : "Pinky",
-            "R1" : "Shift_Pointer",
-            "R2" : "Shift_Middle",
-            "L1" : "Shift_Ring",
-            "L2" : "Shift_Pinky",
-            "start" : "NoGest",
-            "select" : "NoGest",
-            "R3" : "NoGest",
-            "L3" : "NoGest"
+            "LEFT" : "dpadL",
+            "UP" : "dpadU",
+            "DOWN" : "dpadD",
+            "RIGHT" : "dpadR",
+            "Pointer" : "A",
+            "Middle" : "B",
+            "Ring" : "X",
+            "Pinky" : "Y",
+            "Shift_Pointer" : "R1",
+            "Shift_Middle" : "R2",
+            "Shift_Ring" : "L1",
+            "Shift_Pinky" : "L2",
+            "Thumb_Up" : "start",
+            "Thumb_Down" : "select",
+            "None" : "R3",
+            "None" : "L3"
         }
 
         # Timer loop
@@ -254,14 +261,12 @@ class App(QWidget):
             return
         frame = cv2.flip(frame, 1)
         
+        results = model(frame, verbose=False)
+        
         if self.configMenu.isVisible():
             i=0
-            for b in self.buttons:
-                c=self.dropdowns[i].currentText()
-                if i<4:
-                    self.gc.setDirInput(i, c)
-                else:
-                    self.gc.setInput(b, c)
+            for g in self.gestures:
+                self.fingButton[g] = self.dropdowns[i].currentText()
                 i+=1
         
         rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
@@ -310,29 +315,42 @@ class App(QWidget):
             ], np.int32)
             sections.append(pts)
         
-        self.landmarker.detect_async(mp_image, timestamp_ms)
+        # self.landmarker.detect_async(mp_image, timestamp_ms)
 
-        global latest_result
+        # global latest_result
 
-        if latest_result and latest_result.hand_landmarks:
+        # if latest_result and latest_result.hand_landmarks:
 
-            for hand_landmarks in latest_result.hand_landmarks:
+        #     for hand_landmarks in latest_result.hand_landmarks:
+        #         landmark_vector = []
+
+        #         wrist = hand_landmarks[0]
+        #         for lm in hand_landmarks:
+        #             landmark_vector.extend([
+        #                 lm.x - wrist.x,
+        #                 lm.y - wrist.y,
+        #                 lm.z - wrist.z
+        #             ])
+        if results[0].keypoints is not None:
+            keypoints = results[0].keypoints.xy
+
+            if len(keypoints) > 0:
+                keypoints = keypoints[0].cpu().numpy()
+
                 landmark_vector = []
-
-                wrist = hand_landmarks[0]
-                for lm in hand_landmarks:
+                wrist = keypoints[0]
+                for x, y in keypoints:
                     landmark_vector.extend([
-                        lm.x - wrist.x,
-                        lm.y - wrist.y,
-                        lm.z - wrist.z
+                        x - wrist[0],
+                        y - wrist[1],
+                        0
                     ])
                 
-                x=int((hand_landmarks[9].x)*w)
-                y=int((hand_landmarks[9].y)*h)
+                x=int((keypoints[9][0]))
+                y=int((keypoints[9][1]))
                 wx=x-cx
                 wy=y-cy
                 dist= math.sqrt(wx*wx+wy*wy)
-                
                 
                 if dist<circle_radius:
                     self.gc.releaseDpad()
@@ -347,103 +365,144 @@ class App(QWidget):
                     outR= cv2.pointPolygonTest(sections[3], (x, y), False)
                     
                     if outD>=0:
-                        self.gc.pressBTInputs(self.gc.directInputs[0])
+                        self.gc.pressBTInputs(self.fingButton["DOWN"])
                         cv2.fillPoly(overlay, [sections[0]], colors[0])
                         cv2.circle(overlay, (cx, cy), circle_radius, (0,0,0), -1)
                         frame = cv2.addWeighted(overlay, alpha, frame, 1 - alpha, 0)
                     else:
-                        self.gc.releaseBTInputs(self.gc.directInputs[0])
+                        self.gc.releaseBTInputs(self.fingButton["DOWN"])
                     
                     if outL>=0:
-                        self.gc.pressBTInputs(self.gc.directInputs[1])
+                        self.gc.pressBTInputs(self.fingButton["LEFT"])
                         cv2.fillPoly(overlay, [sections[1]], colors[1])
                         cv2.circle(overlay, (cx, cy), circle_radius, (0,0,0), -1)
                         frame = cv2.addWeighted(overlay, alpha, frame, 1 - alpha, 0)
                     else:
-                        self.gc.releaseBTInputs(self.gc.directInputs[1])
+                        self.gc.releaseBTInputs(self.fingButton["LEFT"])
                     
                     if outU>=0:
-                        self.gc.pressBTInputs(self.gc.directInputs[2])
+                        self.gc.pressBTInputs(self.fingButton["UP"])
                         cv2.fillPoly(overlay, [sections[2]], colors[2])
                         cv2.circle(overlay, (cx, cy), circle_radius, (0,0,0), -1)
                         frame = cv2.addWeighted(overlay, alpha, frame, 1 - alpha, 0)
                     else:
-                        self.gc.releaseBTInputs(self.gc.directInputs[2])
+                        self.gc.releaseBTInputs(self.fingButton["UP"])
                         
                     if outR>=0:
-                        self.gc.pressBTInputs(self.gc.directInputs[3])
+                        self.gc.pressBTInputs(self.fingButton["RIGHT"])
                         cv2.fillPoly(overlay, [sections[3]], colors[3])
                         cv2.circle(overlay, (cx, cy), circle_radius, (0,0,0), -1)
                         frame = cv2.addWeighted(overlay, alpha, frame, 1 - alpha, 0)
                     else:
-                        self.gc.releaseBTInputs(self.gc.directInputs[3])
+                        self.gc.releaseBTInputs(self.fingButton["RIGHT"])
                     
                     
-                
-                prediction = test_random_forest.predict([landmark_vector])[0]
-                prob = test_random_forest.predict_proba([landmark_vector])[0]
-                confidence = max(prob)
-                print(prob)
-                fprediction = prediction if confidence >= 0.5 else "none"
-                print(fprediction)
-                # Draw landmarks
-                for lm in hand_landmarks:
-                    x_px = int(lm.x * w)
-                    y_px = int(lm.y * h)
-                    cv2.circle(frame, (x_px, y_px), 5, (0,255,0), -1)
+                if len(landmark_vector) == EXPECTED_FEATURES:
+                    prediction = test_random_forest.predict([landmark_vector])[0]
+                    prob = test_random_forest.predict_proba([landmark_vector])[0]
+                    confidence = max(prob)
 
+                    classes = test_random_forest.classes_
+                    for label, p in zip(classes, prob):
+                        print(f"{label}: {p:.2%}")
+
+                    self.fprediction = prediction if confidence >= 0.5 else "none"
+                    print(f"→ {self.fprediction}")
+                    
+                    pointer=int(keypoints[8][1])>int(keypoints[5][1])
+                    middle=int(keypoints[12][1])>int(keypoints[9][1])
+                    ring=int(keypoints[16][1])>int(keypoints[13][1])
+                    pinky=int(keypoints[20][1])>int(keypoints[17][1])
+                    thumbShift=(int(keypoints[5][0])<int(keypoints[9][0]) and int(keypoints[4][0])>int(keypoints[2][0])) or (int(keypoints[5][0])>int(keypoints[9][0]) and int(keypoints[4][0])<int(keypoints[2][0]))
+                    gest=int(keypoints[5][1])>int(keypoints[0][1]) or int(keypoints[17][1])>int(keypoints[0][1])
+                    
+                    if gest:
+                        if self.fprediction=="Thumbs_Up":
+                            self.gc.pressBTInputs(self.fingButton["Thumb_Up"])
+                        else:
+                            self.gc.releaseBTInputs(self.fingButton["Thumb_Up"])
+                        if self.fprediction=="Thumbs_Down":
+                            self.gc.pressBTInputs(self.fingButton["Thumb_Down"])
+                        else:
+                            self.gc.releaseBTInputs(self.fingButton["Thumb_Down"])
+                        self.gc.releaseBTInputs(self.fingButton["Pointer"])
+                        self.gc.releaseBTInputs(self.fingButton["Middle"])
+                        self.gc.releaseBTInputs(self.fingButton["Ring"])
+                        self.gc.releaseBTInputs(self.fingButton["Pinky"])
+                        self.gc.releaseBTInputs(self.fingButton["Shift_Pointer"])
+                        self.gc.releaseBTInputs(self.fingButton["Shift_Middle"])
+                        self.gc.releaseBTInputs(self.fingButton["Shift_Ring"])
+                        self.gc.releaseBTInputs(self.fingButton["Shift_Pinky"])
+                    else:
+                        if thumbShift:
+                            if pointer:
+                                self.gc.pressBTInputs(self.fingButton["Shift_Pointer"])
+                            else:
+                                self.gc.releaseBTInputs(self.fingButton["Shift_Pointer"])
+                            if middle:
+                                self.gc.pressBTInputs(self.fingButton["Shift_Middle"])
+                            else:
+                                self.gc.releaseBTInputs(self.fingButton["Shift_Middle"])
+                            if ring:
+                                self.gc.pressBTInputs(self.fingButton["Shift_Ring"])
+                            else:
+                                self.gc.releaseBTInputs(self.fingButton["Shift_Ring"])
+                            if pinky:
+                                self.gc.pressBTInputs(self.fingButton["Shift_Pinky"])
+                            else:
+                                self.gc.releaseBTInputs(self.fingButton["Shift_Pinky"])
+                            self.gc.releaseBTInputs(self.fingButton["Pointer"])
+                            self.gc.releaseBTInputs(self.fingButton["Middle"])
+                            self.gc.releaseBTInputs(self.fingButton["Ring"])
+                            self.gc.releaseBTInputs(self.fingButton["Pinky"])
+                        else:
+                            if pointer:
+                                self.gc.pressBTInputs(self.fingButton["Pointer"])
+                            else:
+                                self.gc.releaseBTInputs(self.fingButton["Pointer"])
+                            if middle:
+                                self.gc.pressBTInputs(self.fingButton["Middle"])
+                            else:
+                                self.gc.releaseBTInputs(self.fingButton["Middle"])
+                            if ring:
+                                self.gc.pressBTInputs(self.fingButton["Ring"])
+                            else:
+                                self.gc.releaseBTInputs(self.fingButton["Ring"])
+                            if pinky:
+                                self.gc.pressBTInputs(self.fingButton["Pinky"])
+                            else:
+                                self.gc.releaseBTInputs(self.fingButton["Pinky"])
+                            self.gc.releaseBTInputs(self.fingButton["Shift_Pointer"])
+                            self.gc.releaseBTInputs(self.fingButton["Shift_Middle"])
+                            self.gc.releaseBTInputs(self.fingButton["Shift_Ring"])
+                            self.gc.releaseBTInputs(self.fingButton["Shift_Pinky"])
+                else:
+                    self.gc.clear()
+
+                    
+                # Draw landmarks
+                for x, y in keypoints:
+                    cv2.circle(frame, (int(x), int(y)), 5, (0, 255, 0), -1)
+
+                # Draw skeleton
                 for s, e in HAND_CONNECTIONS:
                     cv2.line(frame,
-                        (int(hand_landmarks[s].x * w), int(hand_landmarks[s].y * h)),
-                        (int(hand_landmarks[e].x * w), int(hand_landmarks[e].y * h)),
-                        (255,0,0), 2)
+                        (int(keypoints[s][0]), int(keypoints[s][1])),
+                        (int(keypoints[e][0]), int(keypoints[e][1])),
+                        (255, 0, 0), 2)
 
-                pointer=int(hand_landmarks[8].y*h)>int(hand_landmarks[5].y*h)
-                middle=int(hand_landmarks[12].y*h)>int(hand_landmarks[9].y*h)
-                ring=int(hand_landmarks[16].y*h)>int(hand_landmarks[13].y*h)
-                pinky=int(hand_landmarks[20].y*h)>int(hand_landmarks[17].y*h)
-                thumbShift=(int(hand_landmarks[5].x*w)<int(hand_landmarks[9].x*w) and int(hand_landmarks[4].x*w)>int(hand_landmarks[2].x*w)) or (int(hand_landmarks[5].x*w)>int(hand_landmarks[9].x*w) and int(hand_landmarks[4].x*w)<int(hand_landmarks[2].x*w))
                 
-                if thumbShift:
-                    if pointer:
-                        self.gc.pressBTInputs("R1")
-                    else:
-                        self.gc.releaseBTInputs("R1")
-                    if middle:
-                        self.gc.pressBTInputs("R2")
-                    else:
-                        self.gc.releaseBTInputs("R2")
-                    if ring:
-                        self.gc.pressBTInputs("L1")
-                    else:
-                        self.gc.releaseBTInputs("L1")
-                    if pinky:
-                        self.gc.pressBTInputs("L2")
-                    else:
-                        self.gc.releaseBTInputs("L2")
-                else:
-                    if pointer:
-                        self.gc.pressBTInputs("A")
-                    else:
-                        self.gc.releaseBTInputs("A")
-                    if middle:
-                        self.gc.pressBTInputs("B")
-                    else:
-                        self.gc.releaseBTInputs("B")
-                    if ring:
-                        self.gc.pressBTInputs("X")
-                    else:
-                        self.gc.releaseBTInputs("X")
-                    if pinky:
-                        self.gc.pressBTInputs("Y")
-                    else:
-                        self.gc.releaseBTInputs("Y")
                 
-
-                # self.inputs(fprediction)
-                # cv2.putText(frame, f"{fprediction} ({confidence:.2f}), Input", (10, 40), cv2.FONT_HERSHEY_SIMPLEX, 1, (0,0,0), 2)
+                
+                # self.inputs(self.fprediction)
+            else:
+                self.gc.clear()
+                self.fprediction = "none"
         else:
             self.gc.clear()
+            self.fprediction = "none"
+        
+        cv2.putText(frame, f"Prediction: {self.fprediction}", (10, 50), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 0), 2, cv2.LINE_AA)
 
         # Convert to Qt image
         frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
@@ -490,7 +549,7 @@ class App(QWidget):
 
     def closeEvent(self, event):
         self.cap.release()
-        self.landmarker.close()
+        # self.landmarker.close()
         event.accept()
 
 

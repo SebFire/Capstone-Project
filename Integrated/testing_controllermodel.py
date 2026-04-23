@@ -1,11 +1,10 @@
+# DEMO VERSION #
+
 import cv2
 import time
 import numpy as np
 import sys
 import math
-import mediapipe as mp
-from mediapipe.tasks.python import vision
-from mediapipe.tasks import python
 import joblib
 from ultralytics import YOLO
 from threading import Thread
@@ -22,16 +21,7 @@ from PyQt5.QtWidgets import QGridLayout, QSlider
 # Load trained model
 test_random_forest = joblib.load("gesture_random_forest.pkl")
 
-# # MediaPipe setup
-# BaseOptions = python.BaseOptions
-# HandLandmarker = vision.HandLandmarker
-# HandLandmarkerOptions = vision.HandLandmarkerOptions
-# VisionRunningMode = vision.RunningMode
-
-# latest_result = None
-
 model = YOLO("best.pt")
-
 
 EXPECTED_FEATURES = 63  # 21 keypoints × (x,y,z)
 
@@ -44,24 +34,12 @@ HAND_CONNECTIONS = [
     (0,17)
 ]
 
-# def print_result(result, output_image, timestamp_ms):
-#     global latest_result
-#     latest_result = result
-
-# options = HandLandmarkerOptions(
-#     base_options=BaseOptions(model_asset_path='hand_landmarker.task'),
-#     running_mode=VisionRunningMode.LIVE_STREAM,
-#     num_hands=1,
-#     result_callback=print_result
-# )
-
 
 class App(QWidget):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Gesture Controller")
 
-        # OpenCV + MediaPipe
         self.cap = cv2.VideoCapture(0)
         
         width = self.cap.get(cv2.CAP_PROP_FRAME_WIDTH)
@@ -71,7 +49,6 @@ class App(QWidget):
         min_height = int(min_width / self.aspect_ratio)
         self.setMinimumSize(min_width, min_height)
         
-        # self.landmarker = HandLandmarker.create_from_options(options)
         self.gc = gameController.Controller()
         self.frame_count = 0
         self.fprediction = "none" 
@@ -119,8 +96,7 @@ class App(QWidget):
         grid = QGridLayout()
         self.dropdowns = []
         
-
-
+        
         def create_cell(name, color, i):
             cell = QWidget()
             cell.setStyleSheet(f"background-color: {color}; border-radius: 10px;")
@@ -269,9 +245,6 @@ class App(QWidget):
                 self.fingButton[g] = self.dropdowns[i].currentText()
                 i+=1
         
-        rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-        mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
-        timestamp_ms = int(time.time() * 1000)
         
         h, w, ch = frame.shape
         (cx, cy) = (w // 2, h // 2)
@@ -315,22 +288,6 @@ class App(QWidget):
             ], np.int32)
             sections.append(pts)
         
-        # self.landmarker.detect_async(mp_image, timestamp_ms)
-
-        # global latest_result
-
-        # if latest_result and latest_result.hand_landmarks:
-
-        #     for hand_landmarks in latest_result.hand_landmarks:
-        #         landmark_vector = []
-
-        #         wrist = hand_landmarks[0]
-        #         for lm in hand_landmarks:
-        #             landmark_vector.extend([
-        #                 lm.x - wrist.x,
-        #                 lm.y - wrist.y,
-        #                 lm.z - wrist.z
-        #             ])
         if results[0].keypoints is not None:
             keypoints = results[0].keypoints.xy
 
@@ -455,6 +412,8 @@ class App(QWidget):
                             self.gc.releaseBTInputs(self.fingButton["Middle"])
                             self.gc.releaseBTInputs(self.fingButton["Ring"])
                             self.gc.releaseBTInputs(self.fingButton["Pinky"])
+                            self.gc.releaseBTInputs(self.fingButton["Thumb_Up"])
+                            self.gc.releaseBTInputs(self.fingButton["Thumb_Down"])  
                         else:
                             if pointer:
                                 self.gc.pressBTInputs(self.fingButton["Pointer"])
@@ -476,6 +435,8 @@ class App(QWidget):
                             self.gc.releaseBTInputs(self.fingButton["Shift_Middle"])
                             self.gc.releaseBTInputs(self.fingButton["Shift_Ring"])
                             self.gc.releaseBTInputs(self.fingButton["Shift_Pinky"])
+                            self.gc.releaseBTInputs(self.fingButton["Thumb_Up"])
+                            self.gc.releaseBTInputs(self.fingButton["Thumb_Down"])
                 else:
                     self.gc.clear()
 
@@ -490,11 +451,6 @@ class App(QWidget):
                         (int(keypoints[s][0]), int(keypoints[s][1])),
                         (int(keypoints[e][0]), int(keypoints[e][1])),
                         (255, 0, 0), 2)
-
-                
-                
-                
-                # self.inputs(self.fprediction)
             else:
                 self.gc.clear()
                 self.fprediction = "none"
@@ -509,21 +465,6 @@ class App(QWidget):
         qt_img = QImage(frame.data, w, h, ch*w, QImage.Format_RGB888)
         self.video_label.setPixmap(QPixmap.fromImage(qt_img))
     
-        
-    def inputs(self, gest):
-        Thread(target=self.gc.BTInputs("A", gest))
-        Thread(target=self.gc.BTInputs("B", gest))
-        Thread(target=self.gc.BTInputs("X", gest))
-        Thread(target=self.gc.BTInputs("Y", gest))
-        Thread(target=self.gc.BTInputs("R1", gest))
-        Thread(target=self.gc.BTInputs("R2", gest))
-        Thread(target=self.gc.BTInputs("L1", gest))
-        Thread(target=self.gc.BTInputs("L2", gest))
-        Thread(target=self.gc.BTInputs("start", gest))
-        Thread(target=self.gc.BTInputs("select", gest))
-        Thread(target=self.gc.BTInputs("R3", gest))
-        Thread(target=self.gc.BTInputs("L3", gest))
-
     def show_menu(self):
         self.configMenu.show()
         self.configMenu_btn.hide()

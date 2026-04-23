@@ -1,3 +1,5 @@
+# DEMO VERSION #
+
 import vgamepad as vg
 import keyboard
 import sys
@@ -8,26 +10,6 @@ class Controller():
     def __init__(self):
         self.controller = vg.VX360Gamepad()
         self.directInputs=["dpadD", "dpadL", "dpadU", "dpadR"]
-        self.buttons = {
-            "dpadL" : "LEFT",
-            "dpadU" : "UP",
-            "dpadD" : "DOWN",
-            "dpadR" : "RIGHT",
-            "A" : "Thumb_Up",
-            "B" : "Thumb_Down",
-            "X" : "Victory",
-            "Y" : "ILoveYou",
-            "R1" : "Point_Up",
-            "R2" : "Point_Down",
-            "L1" : "Open_Palm",
-            "L2" : "NoGest",
-            "start" : "NoGest",
-            "select" : "NoGest",
-            "R3" : "NoGest",
-            "L3" : "NoGest"
-        }
-        self.Lstick = [0,0]
-        self.Rstick = [0,0]
         self.buttonOutputs = {
             "dpadL" : vg.XUSB_BUTTON.XUSB_GAMEPAD_DPAD_LEFT,
             "dpadU" : vg.XUSB_BUTTON.XUSB_GAMEPAD_DPAD_UP,
@@ -101,12 +83,6 @@ class Controller():
             "L3" : self.releaseButton
         }
      
-    def setInput(self, button, ges):
-        self.buttons[button] = ges
-    
-    def setDirInput(self, direc, inp):
-        self.directInputs[direc] = inp
-        
     def getController(self):
         return self.controller
 
@@ -160,155 +136,8 @@ class Controller():
     def releaseTrigger(self, t):
         self.buttonOutputs[t](0)
         self.controller.update()
-            
-        
-    def pressDpad(self, d):
-        if d==3:
-            self.controller.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_DPAD_RIGHT)
-        elif d==2:
-            self.controller.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_DPAD_UP)
-        elif d==1:
-            self.controller.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_DPAD_LEFT)
-        elif d==0:
-            self.controller.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_DPAD_DOWN)
-        self.controller.update()
     
-    def releaseDpad(self):
-        self.controller.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_DPAD_LEFT)
-        self.controller.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_DPAD_UP)
-        self.controller.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_DPAD_DOWN)
-        self.controller.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_DPAD_RIGHT)
-        self.controller.update()
     
-    ## Directional Pad Inputs
-    # Left d-pad input
-    # def dpadL(self, ge):
-    #     if ge==self.buttons["dpadL"]:
-    #         self.controller.press_button(button=4)
-    #     else:
-    #         self.controller.release_button(button=4)
-    #     self.controller.update()
-    # # Up d-pad input
-    # def dpadU(self, ge):
-    #     if ge==self.buttons["dpadU"]:
-    #         self.controller.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_DPAD_UP)
-    #     else:
-    #         self.controller.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_DPAD_UP)
-    #     self.controller.update()
-    # # Down d-pad input
-    # def dpadD(self, ge):
-    #     if ge==self.buttons["dpadD"]:
-    #         self.controller.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_DPAD_DOWN)
-    #     else:
-    #         self.controller.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_DPAD_DOWN)
-    #     self.controller.update()
-    # # Right d-pad input
-    # def dpadR(self, ge):
-    #     if ge==self.buttons["dpadR"]:
-    #         self.controller.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_DPAD_RIGHT)
-    #     else:
-    #         self.controller.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_DPAD_RIGHT)
-    #     self.controller.update()
-
-    # ## Face Button Inputs
-    # # A Button
-    # def faceA(self, ge):
-    #     if ge==self.buttons["A"]:
-    #         self.controller.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_A)
-    #     else:
-    #         self.controller.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_A)
-    #     self.controller.update()
-    # # B Button
-    # def faceB(self, ge):
-    #     if ge==self.buttons["B"]:
-    #         self.controller.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_B)
-    #     else:
-    #         self.controller.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_B)
-    #     self.controller.update()
-    # # X Button
-    # def faceX(self, ge):
-    #     if ge == self.buttons["X"]:
-    #         self.controller.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_X)
-    #     else:
-    #         self.controller.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_X)
-    #     self.controller.update()
-    # # Y Button
-    # def faceY(self, ge):
-    #     if ge == self.buttons["Y"]:
-    #         self.controller.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_Y)
-    #     else:
-    #         self.controller.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_Y)
-    #     self.controller.update()
-
-    # # Start Button
-    # def start(self, ge):
-    #     if ge == self.buttons["start"]:
-    #         self.controller.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_START)
-    #     else:
-    #         self.controller.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_START)
-    #     self.controller.update()
-    # # Select Button
-    # def select(self, ge):
-    #     if ge == self.buttons["select"]:
-    #         self.controller.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_BACK)
-    #     else:
-    #         self.controller.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_BACK)
-    #     self.controller.update()
-
-    # ## Soulder Buttons Input
-    # # Left shoulder button
-    # def lShoulder(self, ge):
-    #     if ge == self.buttons["L1"]:
-    #         self.controller.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_LEFT_SHOULDER)
-    #     else:
-    #         self.controller.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_LEFT_SHOULDER)
-    #     self.controller.update()
-    # # Right shoulder button
-    # def rShoulder(self, ge):
-    #     if ge == self.buttons["R1"]:
-    #         self.controller.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_RIGHT_SHOULDER)
-    #     else:
-    #         self.controller.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_RIGHT_SHOULDER)
-    #     self.controller.update()
-    # # Left trigger button
-    # def lTrigger(self, ge):
-    #     if ge == self.buttons["L2"]:
-    #         self.controller.left_trigger(255)
-    #     else:
-    #         self.controller.left_trigger(0)
-    #     self.controller.update()
-    # # Right trigger button
-    # def rTrigger(self, ge):
-    #     if ge == self.buttons["R2"]:
-    #         self.controller.left_trigger(255)
-    #     else:
-    #         self.controller.left_trigger(0)
-    #     self.controller.update()
-
-    # ## Thumb/Joystick Button Inputs
-    # # Left Thumbstick
-    # def lThumb(self, ge):
-    #     if ge == self.buttons["L3"]:
-    #         self.controller.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_LEFT_THUMB)
-    #     else:
-    #         self.controller.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_LEFT_THUMB)
-    #     self.controller.update()
-    # # Right Thumbstick
-    # def rThumb(self, ge):
-    #     if ge == self.buttons["R3"]:
-    #         self.controller.press_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_RIGHT_THUMB)
-    #     else:
-    #         self.controller.release_button(button=vg.XUSB_BUTTON.XUSB_GAMEPAD_RIGHT_THUMB)
-    #     self.controller.update()
-
-    
-    # def lStick(lx=0,ly=0):
-    #     self.left_joystick(lx,ly)
-    #     self.left_joystick_float(lx,ly)
-    # def rStick(rx=0,ry=0):
-    #     self.right_joystick(rx,ry)
-    #     self.right_joystick_float(rx,ry)
-
     def clear(self):
         self.controller.reset()
         self.controller.update()

@@ -310,7 +310,10 @@ class App(QWidget):
                 dist= math.sqrt(wx*wx+wy*wy)
                 
                 if dist<circle_radius:
-                    self.gc.releaseDpad()
+                    self.gc.releaseBTInputs(self.fingButton["DOWN"])
+                    self.gc.releaseBTInputs(self.fingButton["LEFT"])
+                    self.gc.releaseBTInputs(self.fingButton["UP"])
+                    self.gc.releaseBTInputs(self.fingButton["RIGHT"])
                     overlay = frame.copy()
                     cv2.circle(overlay, (cx, cy), circle_radius, (255,255,255), -1)
                     frame = cv2.addWeighted(overlay, alpha, frame, 1 - alpha, 0)
@@ -366,10 +369,10 @@ class App(QWidget):
                     self.fprediction = prediction if confidence >= 0.5 else "none"
                     print(f"→ {self.fprediction}")
                     
-                    pointer=int(keypoints[8][1])>int(keypoints[5][1])
-                    middle=int(keypoints[12][1])>int(keypoints[9][1])
-                    ring=int(keypoints[16][1])>int(keypoints[13][1])
-                    pinky=int(keypoints[20][1])>int(keypoints[17][1])
+                    pointer=(int(keypoints[8][1])>int(keypoints[5][1])) or (self.fprediction=="Index")
+                    middle=(int(keypoints[12][1])>int(keypoints[9][1])) or (self.fprediction=="Middle")
+                    ring=(int(keypoints[16][1])>int(keypoints[13][1])) or (self.fprediction=="Ring")
+                    pinky=(int(keypoints[20][1])>int(keypoints[17][1])) or (self.fprediction=="Pinky")
                     thumbShift=(int(keypoints[5][0])<int(keypoints[9][0]) and int(keypoints[4][0])>int(keypoints[2][0])) or (int(keypoints[5][0])>int(keypoints[9][0]) and int(keypoints[4][0])<int(keypoints[2][0]))
                     gest=int(keypoints[5][1])>int(keypoints[0][1]) or int(keypoints[17][1])>int(keypoints[0][1])
                     

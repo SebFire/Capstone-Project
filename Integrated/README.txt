@@ -34,6 +34,6 @@ The ☰ button in the top left opens a slider menu to change the size of the whi
     The default settings will cause specific combined inputs to be practically impossible to perform. It's recommended to map the controls for whatever game is being played.
     The best "neutral" position is fingers pointing directly up and thumb slightly out with the palm facing the camera directly. The palm should always be facing the camera and not be tilted in ANY direction. TGC is much more likely to misread an input if the hand is tilted in any other direction.
     TGC simulates an Xbox 360 controller specifically so it can be used to play any game that is compatible with said controller. However, it is unable to do any joystick inputs so keep that in mind.
-    
+    Having the Gesture Controller visible when playing a game with the TGC makes it a lot easier to use. 
 
 

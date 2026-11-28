@@ -1,0 +1,1 @@
+The only Python files that are used when running the touchless game controller are gameController.py & testing_controllermdoel.py. All other python files were used to create and train the current LLM model used by testing_controller.py. 

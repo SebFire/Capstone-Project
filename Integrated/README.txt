@@ -17,7 +17,7 @@ To run the TGC simply run testing_controller.py with a camera connected to your 
     DEFAULT CONTROLS
 
     Each face button input is mapped to a specific finger (outside of the thumb) touching the palm when the thumb is in the neutral position. 
-    The shoulder and trigger buttons are mapped to specific fingers touching the palm when the thumb is crossed over the palm.
+    The shoulder and trigger buttons are mapped to specific fingers touching the palm when the thumb is crossed over the palm (called shift in the config menu).
     Position of the CENTER of your hand in the Gesture Controller window controls d-pad inputs. The white circle is the input dead zone. The red lines the right and left d-pad inputs and the blue lines the up and down d-pad inputs.
     For the start button do a thumbs up and for the select button do a thumbs down.
 
@@ -29,9 +29,11 @@ The ☰ button in the top left opens a slider menu to change the size of the whi
 
     TGC only functions properly when tracking ONE hand be sure there is only one hand in frame. 
     Good lighting is recommended for optimal hand tracking.
+    The Prediction text in the top left displays what hand gesture the TGC is reading on the screen. More information about its predictions is displayed in the consol while it's running. For casual use just ignore it.
     The optimal size for the white circle dead zone will depend on your camera and the distance from your hand to the camera. If you have steady hands a small white circle is best for quick directional inputs.
-    The default settings will cause specific combined inputs to be practically impossible to perform. 
-
-
+    The default settings will cause specific combined inputs to be practically impossible to perform. It's recommended to map the controls for whatever game is being played.
+    The best "neutral" position is fingers pointing directly up and thumb slightly out with the palm facing the camera directly. The palm should always be facing the camera and not be tilted in ANY direction. TGC is much more likely to misread an input if the hand is tilted in any other direction.
+    TGC simulates an Xbox 360 controller specifically so it can be used to play any game that is compatible with said controller. However, it is unable to do any joystick inputs so keep that in mind.
+    
 
 

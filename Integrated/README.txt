@@ -12,7 +12,7 @@ Currently, TGC is capable of fully simulating a PS1 controller. It is capable of
 
     RUNNING TOUCHLESS GAME CONTROLLER
 
-To run the TGC simply run testing_controller.py with a camera connected to your computer after installing the package from requirements.txt. This will open the Gesture Controller window. Hold your hand straight up with your palm facing the camera directly in the center of the window. TGC only functions when tracking ONE hand be sure there is only one hand in frame. Good lighting is recommended.
+To run the TGC simply run testing_controller.py with a camera connected to your computer after installing the package from requirements.txt. This will open the Gesture Controller window. Hold your hand straight up with your palm facing the camera directly in the center of the window.
 
     DEFAULT CONTROLS
 
@@ -27,4 +27,11 @@ The ☰ button in the top left opens a slider menu to change the size of the whi
 
     TIPS AND TRICKS
 
-    
+    TGC only functions properly when tracking ONE hand be sure there is only one hand in frame. 
+    Good lighting is recommended for optimal hand tracking.
+    The optimal size for the white circle dead zone will depend on your camera and the distance from your hand to the camera. If you have steady hands a small white circle is best for quick directional inputs.
+    The default settings will cause specific combined inputs to be practically impossible to perform. 
+
+
+
+
